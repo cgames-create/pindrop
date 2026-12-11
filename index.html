@@ -125,11 +125,14 @@ th{font-size:13px;color:var(--muted)}
 td.n,th.n{text-align:right;white-space:nowrap}
 td .chip{min-width:42px;height:32px;font-size:17px;border-radius:10px}
 .total{font-family:"Lilita One";font-size:52px;line-height:1}
+.nextmodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nextmodes button{background:var(--mc);color:#fff;border:2px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:10px;min-height:64px;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.nextmodes b{font-family:"Lilita One";font-weight:400;font-size:20px;line-height:1.1}.nextmodes span{font-size:13px;font-weight:800}
+@media(max-width:420px){.nextmodes{grid-template-columns:minmax(0,1fr)}.nextmodes button{min-height:52px}}
 pre.share{background:#13232b;color:#fffaf0;border-radius:14px;padding:12px 14px;font:700 15px/1.45 Nunito,sans-serif;white-space:pre-wrap;margin:12px 0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
-.stats div{border-radius:14px;padding:8px;text-align:center;font-weight:800;font-size:13px;color:#fff;border:2px solid var(--ink)}
-.stats div:nth-child(1){background:var(--coral)}.stats div:nth-child(2){background:var(--sky)}.stats div:nth-child(3){background:var(--jade)}
+.stats div{border-radius:14px;padding:8px;text-align:center;font-weight:800;font-size:13px;background:var(--bg);color:var(--ink)}
 .stats b{display:block;font-family:"Lilita One";font-weight:400;font-size:26px}
 .legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .legend span{padding:3px 10px;border-radius:999px;color:#fff;font-weight:800;font-size:13px}
@@ -147,6 +150,7 @@ const baseScore=km=>km<=FULL_KM?100:km>=ZERO_KM?0:Math.round(100*Math.pow(1-(km-
 const tollCost=n=>n<=1?0:n>=12?95:Math.round(95-20*Math.pow(1-(n-2)/10,1.5)); // Toll Road: guess 1 free, 75 at guess 2, climbing to the 95 cap at guess 12
 const tollTier=n=>Math.min(5,1+Math.floor((n-1)/4));            // Toll Road difficulty ramps every 4 guesses
 const LAUNCH=Date.UTC(2026,11,10);      // puzzle #1
+const SITE='https://cgames-create.github.io/pindrop/';   // added to shared results
 const REVEAL_SHARE=0.32;                // on reveal, the guess-to-answer line fills ~32% of the screen
 const ROUND_COL=['#3fa7ff','#12b886','#ff9f1c','#ff5b4a','#e83e8c'];
 const grade=b=>b>=95?['🎯','#12b886']:b>=85?['🔥','#3fa7ff']:b>=70?['✨','#7c5cff']:b>=50?['👍','#ff9f1c']:b>=25?['🤔','#ff5b4a']:['🫠','#e83e8c'];
@@ -509,9 +513,9 @@ function finish(){G.phase='done';
 function streak(){let n=0;const d=new Date();if(store.daily[today()]?.rounds.length!==5)d.setDate(d.getDate()-1);
   for(;;){if(store.daily[dkey(d)]?.rounds.length===5){n++;d.setDate(d.getDate()-1)}else return n}}
 function shareText(){const line=G.rounds.map(r=>r.base+emoji(r.base)).join(' ');
-  if(G.mode==='daily')return`Pindrop #${puzzleNo(G.key)} · ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}\n${line}\nFinal score: ${total()}/1000`;
-  if(G.mode==='unlimited')return`Pindrop Unlimited\n${line}\nFinal score: ${total()}/1000`;
-  return`Pindrop Toll Road 🛣️\nSurvived ${G.rounds.length} guesses · earned ${total()} pts\n${G.rounds.slice(-5).map(r=>emoji(r.base)).join('')}`}
+  if(G.mode==='daily')return`Pindrop #${puzzleNo(G.key)} · ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}\n${line}\nFinal score: ${total()}/1000\n${SITE}#daily`;
+  if(G.mode==='unlimited')return`Pindrop Unlimited\n${line}\nFinal score: ${total()}/1000\n${SITE}#unlimited`;
+  return`Pindrop Toll Road 🛣️\nSurvived ${G.rounds.length} guesses · earned ${total()} pts\n${G.rounds.slice(-5).map(r=>emoji(r.base)).join('')}\n${SITE}#toll`}
 function showResults(){const list=G.mode==='toll'?G.rounds.slice(-12):G.rounds;
   const rows=list.map((r,i)=>{const n=G.mode==='toll'?G.rounds.length-list.length+i+1:i+1;
     return`<tr><td>${n}</td><td>${esc(r.loc.name)}<br><small style="color:var(--muted)">${esc(r.loc.country)}</small></td><td class="n">${fmtKm(r.km)}</td><td class="n">${chip(r.base)}</td><td class="n">${G.mode==='toll'?`−${r.cost}`:`×${MULT[i]}`}</td><td class="n"><b>${G.mode==='toll'?r.base-r.cost:r.pts}</b></td></tr>`}).join('');
@@ -522,13 +526,17 @@ function showResults(){const list=G.mode==='toll'?G.rounds.slice(-12):G.rounds;
   else if(G.mode==='unlimited'){head=`<h2>Unlimited</h2><div class="total">${total()}<span style="font-size:22px"> / 1000</span></div>`;stats=`<div class="stats"><div><b>${store.unl.played}</b>played</div><div><b>${store.unl.best}</b>best</div><div><b>∞</b>to go</div></div>`}
   else{head=`<h2>Toll Road</h2><div class="total">${G.rounds.length}<span style="font-size:22px"> guesses survived</span></div><p>You earned ${total()} points before the tolls caught up.</p>`;
     stats=`<div class="stats"><div><b>${store.toll.played}</b>runs</div><div><b>${store.toll.best}</b>best run</div><div><b>${tollCost(G.rounds.length+1)}</b>next toll</div></div>`}
-  $('#panel').innerHTML=`${head}${stats}<table><thead><tr><th>#</th><th>Place</th><th class="n">Off by</th><th class="n">Base</th><th class="n">${G.mode==='toll'?'Toll':'×'}</th><th class="n">Pts</th></tr></thead><tbody>${rows}</tbody></table>
+  $('#panel').innerHTML=`${head}<div class="nextmodes" style="margin-top:12px">${nextModes()}</div>${stats}<table><thead><tr><th>#</th><th>Place</th><th class="n">Off by</th><th class="n">Base</th><th class="n">${G.mode==='toll'?'Toll':'×'}</th><th class="n">Pts</th></tr></thead><tbody>${rows}</tbody></table>
     ${G.mode==='toll'&&G.rounds.length>12?'<p style="font-size:13px;color:var(--muted)">Showing your last 12 guesses.</p>':''}
     <pre class="share">${esc(shareText())}</pre>
-    <div class="row"><button class="btn go" id="copy">Copy result</button>${G.mode!=='daily'?'<button class="btn" id="again2">Play again</button>':'<a class="btn" href="#unlimited" style="display:inline-flex;align-items:center;text-decoration:none">Try Unlimited</a>'}<button class="btn" id="close">Close</button></div>`;
+    <div class="row"><button class="btn go" id="copy">Copy result</button><button class="btn" id="close">Close</button></div>`;
   $('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(shareText());e.target.textContent='Copied!'}catch(err){e.target.textContent='Select the text above to copy'}};
-  $('#close').onclick=closeSheet;$('#again2')&&($('#again2').onclick=()=>start(G.mode));
+  $('#close').onclick=closeSheet;document.querySelectorAll('.nextmodes button').forEach(b=>b.onclick=()=>goMode(b.dataset.m));
   if(G.mode==='daily')tick();openSheet()}
+function goMode(m){if(location.hash==='#'+m)start(m);else location.hash=m}
+function nextModes(){const d=store.daily[today()],done=d&&d.rounds.length>=5;
+  return[['daily',done?'Daily ✓':'Daily',done?'See today\'s results':'Today\'s five','#ff5b4a'],['unlimited','Unlimited',G.mode==='unlimited'?'Play again':'Random five','#3fa7ff'],['toll','Toll Road',G.mode==='toll'?'Run it again':'Survival run','#12b886']]
+    .map(([m,t,sub,c])=>`<button data-m="${m}" style="--mc:${c}"><b>${t}</b><span>${sub}</span></button>`).join('')}
 function tick(){const el=$('#cd');if(!el)return;const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const s=Math.floor((m-n)/1000);
   el.textContent=`Next daily in ${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`;setTimeout(tick,30000)}
 function openSheet(){$('#sheet').classList.add('open');$('#panel').scrollTop=0}
