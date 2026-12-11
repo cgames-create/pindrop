@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pindrop</title>
-<meta name="claude:search" content="Pindrop is a daily geography guessing game: you get five cities from five different continents and tap where each one is on a spinning 3D satellite globe floating in a starry sky with the Milky Way. Closer taps score more, later rounds count double or triple, and you get a colorful emoji score to share. It also has an unlimited mode and Toll Road, an endless survival mode where each guess costs more points. A start screen lets you pick a mode before playing. Similar to Wordle-style daily map games and GeoGuessr.">
+<meta name="claude:search" content="Pindrop is a daily geography guessing game: you get five cities from around the world and tap where each one is on a spinning 3D satellite globe floating in a starry sky with the Milky Way. Closer taps score more, later rounds count double or triple, and you get a colorful emoji score to share. It also has an unlimited mode and Toll Road, an endless survival mode where each guess costs more points. A start screen lets you pick a mode before playing. Similar to Wordle-style daily map games and GeoGuessr.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
@@ -162,7 +162,7 @@ const MULT=[1,1,2,3,3];                 // daily/unlimited round multipliers (ma
 const FULL_KM=22, ZERO_KM=16250, CURVE=3.4;   // 100 pts within 22 km, ~81 at 1,000 km, 0 past 16,250 km
 const baseScore=km=>km<=FULL_KM?100:km>=ZERO_KM?0:Math.round(100*Math.pow(1-(km-FULL_KM)/(ZERO_KM-FULL_KM),CURVE));
 const tollCost=n=>n>=20?95:Math.round(95-45*Math.pow(1-(n-1)/19,2.343)); // Toll Road: 50 on guess 1, 85 by guess 10, capped at 95 from guess 20
-const tollTier=n=>Math.min(5,1+Math.floor((n-1)/4));            // Toll Road difficulty ramps every 4 guesses
+const tollTier=n=>Math.min(5,1+Math.floor((n-1)/3));            // Toll Road difficulty ramps every 3 guesses
 const LAUNCH=Date.UTC(2026,11,10);      // puzzle #1
 const SITE='https://cgames-create.github.io/pindrop/';   // added to shared results
 const REVEAL_SHARE=0.32;                // on reveal, the guess-to-answer line fills ~32% of the screen
@@ -346,7 +346,475 @@ Majuro|Marshall Islands|7.09|171.38|OC|5
 Port Vila|Vanuatu|-17.73|168.32|OC|5
 Honiara|Solomon Islands|-9.43|159.95|OC|5
 Palikir|Micronesia|6.92|158.16|OC|5
-Koror|Palau|7.34|134.48|OC|5`;
+Koror|Palau|7.34|134.48|OC|5
+Dhaka|Bangladesh|23.71|90.41|AS|2
+Baghdad|Iraq|33.34|44.40|AS|2
+Ankara|Türkiye|39.92|32.85|AS|3
+Pyongyang|North Korea|39.03|125.75|AS|3
+Kabul|Afghanistan|34.53|69.17|AS|3
+Mogadishu|Somalia|2.04|45.34|AF|3
+Brasília|Brazil|-15.78|-47.93|SA|3
+Algiers|Algeria|36.73|3.09|AF|3
+Sanaa|Yemen|15.35|44.21|AS|3
+Beirut|Lebanon|33.89|35.50|AS|3
+Conakry|Guinea|9.54|-13.68|AF|3
+Minsk|Belarus|53.90|27.57|EU|3
+Rabat|Morocco|34.01|-6.83|AF|3
+Pretoria|South Africa|-25.74|28.19|AF|3
+Phnom Penh|Cambodia|11.56|104.92|AS|3
+Damascus|Syria|33.51|36.29|AS|3
+Harare|Zimbabwe|-17.83|31.05|AF|3
+Yaoundé|Cameroon|3.87|11.52|AF|3
+Amman|Jordan|31.96|35.95|AS|3
+Copenhagen|Denmark|55.68|12.57|EU|3
+Tripoli|Libya|32.89|13.19|AF|3
+Baku|Azerbaijan|40.38|49.89|AS|3
+Yerevan|Armenia|40.18|44.51|AS|3
+Tbilisi|Georgia|41.69|44.83|AS|3
+Brussels|Belgium|50.85|4.35|EU|3
+Monrovia|Liberia|6.30|-10.80|AF|4
+Nay Pyi Taw|Myanmar|19.75|96.13|AS|4
+Ottawa|Canada|45.41|-75.70|NA|4
+Freetown|Sierra Leone|8.49|-13.24|AF|4
+Muscat|Oman|23.58|58.41|AS|4
+Niamey|Niger|13.51|2.11|AF|4
+Lomé|Togo|6.13|1.22|AF|4
+Kigali|Rwanda|-1.95|30.06|AF|4
+Riga|Latvia|56.95|24.11|EU|4
+Zagreb|Croatia|45.81|15.98|EU|4
+Sarajevo|Bosnia and Herzegovina|43.85|18.36|EU|4
+Lilongwe|Malawi|-13.97|33.79|AF|4
+Abu Dhabi|United Arab Emirates|24.45|54.40|AS|4
+Islamabad|Pakistan|33.72|73.04|AS|4
+Abuja|Nigeria|9.06|7.50|AF|4
+Libreville|Gabon|0.39|9.45|AF|4
+Asmara|Eritrea|15.34|38.93|AF|4
+Pristina|Kosovo|42.67|21.17|EU|4
+Bangui|Central African Republic|4.36|18.55|AF|4
+Vilnius|Lithuania|54.69|25.28|EU|4
+Macau|Macao|22.20|113.55|AS|4
+Skopje|North Macedonia|42.00|21.43|EU|4
+Juba|South Sudan|4.85|31.58|AF|4
+Bratislava|Slovakia|48.15|17.11|EU|4
+San Juan|Puerto Rico|18.47|-66.11|NA|4
+Bissau|Guinea-Bissau|11.86|-15.60|AF|4
+Tirana|Albania|41.33|19.82|EU|4
+Canberra|Australia|-35.28|149.13|OC|4
+Nur-Sultan|Kazakhstan|51.18|71.45|AS|4
+Doha|Qatar|25.29|51.53|AS|4
+Ljubljana|Slovenia|46.05|14.51|EU|4
+Porto-Novo|Benin|6.50|2.60|AF|4
+Gaborone|Botswana|-24.65|25.91|AF|4
+Nicosia|Cyprus|35.18|33.36|EU|4
+Yamoussoukro|Côte d'Ivoire|6.82|-5.28|AF|5
+Dodoma|Tanzania|-6.17|35.74|AF|5
+Malabo|Equatorial Guinea|3.76|8.78|AF|5
+Manama|Bahrain|26.23|50.59|AS|5
+Saint-Denis|Reunion|-20.88|55.45|AF|5
+Podgorica|Montenegro|42.44|19.26|EU|5
+Willemstad|Curacao|12.11|-68.93|NA|5
+Bern|Switzerland|46.95|7.45|EU|5
+Maseru|Lesotho|-29.32|27.48|AF|5
+Fort-de-France|Martinique|14.60|-61.07|NA|5
+Luxembourg|Luxembourg|49.61|6.13|EU|5
+Mbabane|Eswatini|-26.32|31.13|AF|5
+Cayenne|French Guiana|4.93|-52.33|SA|5
+Kuwait City|Kuwait|29.37|47.98|AS|5
+Mamoudzou|Mayotte|-12.78|45.23|AF|5
+São Tomé|Sao Tome and Principe|0.34|6.73|AF|5
+Port of Spain|Trinidad and Tobago|10.67|-61.52|NA|5
+Saipan|Northern Mariana Islands|15.21|145.75|OC|5
+Moroni|Comoros|-11.70|43.26|AF|5
+Gitega|Burundi|-3.43|29.92|AF|5
+Banjul|Gambia|13.45|-16.58|AF|5
+Monaco|Monaco|43.73|7.42|EU|5
+Oranjestad|Aruba|12.52|-70.03|NA|5
+George Town|Cayman Islands|19.29|-81.37|NA|5
+Saint Helier|Jersey|49.19|-2.10|EU|5
+Gibraltar|Gibraltar|36.14|-5.35|EU|5
+Douglas|Isle of Man|54.15|-4.48|EU|5
+Kingstown|Saint Vincent and the Grenadines|13.16|-61.23|NA|5
+Saint John’s|Antigua and Barbuda|17.12|-61.84|NA|5
+Castries|Saint Lucia|14.00|-61.01|NA|5
+Charlotte Amalie|U.S. Virgin Islands|18.34|-64.93|NA|5
+Roseau|Dominica|15.30|-61.39|NA|5
+Avarua|Cook Islands|-21.21|-159.78|OC|5
+Pago Pago|American Samoa|-14.28|-170.70|OC|5
+Basse-Terre|Guadeloupe|16.00|-61.73|NA|5
+Mariehamn|Aland|60.10|19.93|EU|5
+Saint George's|Grenada|12.05|-61.75|NA|5
+Saint-Pierre|Saint Pierre and Miquelon|46.78|-56.18|NA|5
+Gustavia|Saint Barthelemy|17.90|-62.85|NA|5
+San Marino|San Marino|43.94|12.45|EU|5
+Cockburn Town|Turks and Caicos Islands|21.46|-71.14|NA|5
+Kralendijk|Bonaire|12.15|-68.27|NA|5
+Longyearbyen|Svalbard and Jan Mayen|78.22|15.65|EU|5
+Mata-Utu|Wallis and Futuna|-13.28|-176.17|OC|5
+Yaren|Nauru|-0.55|166.93|OC|5
+Hagåtña|Guam|13.48|144.75|OC|5
+Kingston|Norfolk Island|-29.05|167.97|OC|5
+Jamestown|Saint Helena|-15.94|-5.72|AF|5
+Alofi|Niue|-19.05|-169.92|OC|5
+Flying Fish Cove|Christmas Island|-10.42|105.68|AS|5
+West Island|Cocos (Keeling) Islands|-12.16|96.82|AS|5
+Adamstown|Pitcairn Islands|-25.07|-130.10|OC|5
+Plymouth|Montserrat|16.71|-62.21|NA|5
+Tianjin|China|39.14|117.18|AS|2
+Guangzhou|China|23.12|113.25|AS|2
+Wuhan|China|30.58|114.27|AS|2
+Dongguan|China|23.02|113.75|AS|2
+Chongqing|China|29.56|106.55|AS|2
+Chengdu|China|30.67|104.07|AS|2
+Nanjing|China|32.06|118.78|AS|2
+Nanchong|China|30.80|106.08|AS|2
+Xi’an|China|34.26|108.93|AS|2
+Lahore|Pakistan|31.56|74.35|AS|2
+Shenyang|China|41.79|123.43|AS|2
+Hangzhou|China|30.29|120.16|AS|2
+Harbin|China|45.75|126.65|AS|2
+Tai’an|China|36.19|117.12|AS|2
+Suzhou|China|31.30|120.60|AS|2
+Shantou|China|23.37|116.71|AS|2
+Bengaluru|India|12.97|77.59|AS|2
+Saint Petersburg|Russia|59.94|30.31|EU|2
+Kolkata|India|22.56|88.36|AS|3
+Jinan|China|36.67|117.00|AS|3
+Chennai|India|13.09|80.28|AS|3
+Zhengzhou|China|34.76|113.65|AS|3
+Changchun|China|43.88|125.32|AS|3
+Dalian|China|38.91|121.60|AS|3
+Chittagong|Bangladesh|22.34|91.83|AS|3
+Kunming|China|25.04|102.72|AS|3
+Alexandria|Egypt|31.20|29.92|AF|3
+Ahmedabad|India|23.03|72.59|AS|3
+Qingdao|China|36.06|120.38|AS|3
+Busan|South Korea|35.10|129.03|AS|3
+Abidjan|Côte d'Ivoire|5.35|-4.00|AF|3
+Kano|Nigeria|12.00|8.52|AF|3
+Hyderabad|India|17.38|78.46|AS|3
+Puyang|China|29.46|119.89|AS|3
+Ibadan|Nigeria|7.38|3.91|AF|3
+Xiamen|China|24.48|118.08|AS|3
+Ningbo|China|29.88|121.55|AS|3
+Ho Chi Minh City|Vietnam|10.82|106.63|AS|3
+Shiyan|China|32.65|110.78|AS|3
+Taiyuan|China|37.87|112.56|AS|3
+Tangshan|China|39.63|118.18|AS|3
+Hefei|China|31.86|117.28|AS|3
+Zibo|China|36.79|118.06|AS|3
+Zhongshan|China|21.32|110.57|AS|3
+Durban|South Africa|-29.86|31.03|AF|3
+Changsha|China|28.20|112.97|AS|3
+Ürümqi|China|43.80|87.60|AS|3
+Pune|India|18.52|73.86|AS|3
+Sūrat|India|21.20|72.83|AS|3
+Jeddah|Saudi Arabia|21.49|39.19|AS|3
+Shijiazhuang|China|38.04|114.48|AS|3
+Kanpur|India|26.47|80.35|AS|3
+Salvador|Brazil|-12.97|-38.51|SA|3
+Jaipur|India|26.92|75.79|AS|3
+Lanzhou|China|36.06|103.84|AS|3
+Yunfu|China|22.93|112.04|AS|3
+Basrah|Iraq|30.51|47.78|AS|3
+Osaka|Japan|34.69|135.50|AS|3
+Daegu|South Korea|35.87|128.59|AS|3
+Faisalabad|Pakistan|31.42|73.09|AS|3
+İzmir|Türkiye|38.41|27.14|AS|3
+Lucknow|India|26.84|80.92|AS|3
+Fortaleza|Brazil|-3.72|-38.54|SA|3
+Cali|Colombia|3.44|-76.52|SA|3
+Surabaya|Indonesia|-7.25|112.75|AS|3
+Belo Horizonte|Brazil|-19.92|-43.94|SA|3
+Nanchang|China|28.68|115.85|AS|3
+Mashhad|Iran|36.32|59.57|AS|3
+Houston|USA|29.76|-95.36|NA|3
+Nagpur|India|21.15|79.08|AS|3
+Maracaibo|Venezuela|10.67|-71.61|SA|3
+Nagoya|Japan|35.18|136.91|AS|3
+Dadonghai|China|18.22|109.51|AS|3
+Guayaquil|Ecuador|-2.20|-79.89|SA|4
+Ordos|China|39.61|109.78|AS|4
+Sapporo|Japan|43.07|141.35|AS|4
+Jilin|China|43.85|126.56|AS|4
+Indore|India|22.72|75.83|AS|4
+Bayan Nur|China|40.74|107.39|AS|4
+Maracay|Venezuela|10.24|-67.59|SA|4
+Medan|Indonesia|3.58|98.67|AS|4
+Mosul|Iraq|36.34|43.12|AS|4
+Hamburg|Germany|53.55|9.99|EU|4
+Curitiba|Brazil|-25.43|-49.27|SA|4
+Bandung|Indonesia|-6.92|107.61|AS|4
+Aleppo|Syria|36.20|37.16|AS|4
+Patna|India|25.59|85.14|AS|4
+Bhopal|India|23.25|77.40|AS|4
+Xinyang|China|32.12|114.07|AS|4
+Kaduna|Nigeria|10.53|7.44|AF|4
+Philadelphia|USA|39.95|-75.16|NA|4
+Phoenix|USA|33.45|-112.07|NA|4
+Isfahan|Iran|32.65|51.67|AS|4
+Ludhiāna|India|30.91|75.85|AS|4
+Kaohsiung|Taiwan|22.62|120.31|AS|4
+Guadalajara|Mexico|20.67|-103.39|NA|4
+Daejeon|South Korea|36.35|127.38|AS|4
+San Antonio|USA|29.42|-98.49|NA|4
+Kumasi|Ghana|6.69|-1.62|AF|4
+Kota Bharu|Malaysia|6.12|102.24|AS|4
+Palembang|Indonesia|-2.92|104.75|AS|4
+Multan|Pakistan|30.20|71.48|AS|4
+Tirunelveli|India|8.73|77.68|AS|4
+Puebla|Mexico|19.04|-98.20|NA|4
+Kharkiv|Ukraine|49.98|36.25|EU|4
+Agra|India|27.18|78.02|AS|4
+Córdoba|Argentina|-31.41|-64.18|SA|4
+Tabriz|Iran|38.08|46.29|AS|4
+Novosibirsk|Russia|55.04|82.93|AS|4
+Gwangju|South Korea|35.15|126.92|AS|4
+Bursa|Türkiye|40.20|29.06|AS|4
+Vadodara|India|22.30|73.21|AS|4
+Belém|Brazil|-1.46|-48.50|SA|4
+San Diego|USA|32.72|-117.16|NA|4
+Fukuoka|Japan|33.60|130.42|AS|4
+Luoyang|China|34.68|112.45|AS|4
+Hyderabad|Pakistan|25.39|68.37|AS|4
+Valencia|Venezuela|10.16|-68.01|SA|4
+Gujranwala|Pakistan|32.16|74.19|AS|4
+Barranquilla|Colombia|10.97|-74.78|SA|4
+Guankou|China|28.16|113.63|AS|4
+Lubumbashi|DR Congo|-11.66|27.48|AF|4
+Porto Alegre|Brazil|-30.03|-51.23|SA|4
+Santa Cruz de la Sierra|Bolivia|-17.79|-63.18|SA|4
+Handan|China|36.60|114.47|AS|4
+Yekaterinburg|Russia|56.85|60.61|AS|4
+Khulna|Bangladesh|22.81|89.56|AS|4
+Douala|Cameroon|4.05|9.70|AF|4
+Gorakhpur|India|29.45|75.67|AS|4
+Mecca|Saudi Arabia|21.43|39.83|AS|4
+Makassar|Indonesia|-5.15|119.43|AS|4
+Juárez|Mexico|31.72|-106.46|NA|4
+Baotou|China|40.58|110.02|AS|4
+Dallas|USA|32.78|-96.81|NA|4
+Medina|Saudi Arabia|24.47|39.61|AS|4
+Nashik|India|20.00|73.79|AS|4
+Semarang|Indonesia|-6.99|110.42|AS|4
+Nizhniy Novgorod|Russia|56.33|44.00|EU|4
+Budta|Philippines|7.20|124.44|AS|4
+Xuchang|China|34.03|113.86|AS|4
+Munich|Germany|48.14|11.58|EU|4
+Shiraz|Iran|29.61|52.53|AS|4
+Adana|Türkiye|36.99|35.33|AS|4
+León de los Aldama|Mexico|21.13|-101.67|NA|4
+Milan|Italy|45.46|9.19|EU|4
+Meerut|India|28.98|77.71|AS|4
+Nowrangapur|India|19.23|82.55|AS|4
+Peshawar|Pakistan|34.01|71.58|AS|4
+Davao|Philippines|7.07|125.61|AS|4
+Mandalay|Myanmar|21.97|96.08|AS|4
+Yueyang|China|29.37|113.09|AS|4
+Santiago de los Caballeros|Dominican Republic|19.45|-70.70|NA|4
+Anshan|China|41.12|122.99|AS|4
+Tongshan|China|34.18|117.16|AS|4
+Fuzhou|China|26.06|119.31|AS|4
+Rājkot|India|22.29|70.79|AS|4
+Rosario|Argentina|-32.95|-60.64|SA|4
+Guiyang|China|26.58|106.72|AS|4
+Goiânia|Brazil|-16.68|-49.25|SA|4
+Varanasi|India|25.32|83.01|AS|4
+Port Harcourt|Nigeria|4.78|7.01|AF|4
+Hiroshima|Japan|34.40|132.45|AS|4
+Lijiang|China|26.87|100.22|AS|4
+Monterrey|Mexico|25.68|-100.32|NA|4
+Samara|Russia|53.20|50.15|EU|4
+Omsk|Russia|54.99|73.37|AS|4
+Benin City|Nigeria|6.34|5.63|AF|4
+Maiduguri|Nigeria|11.85|13.16|AF|4
+Kazan|Russia|55.79|49.12|EU|4
+Amritsar|India|31.62|74.88|AS|4
+Rostov-na-Donu|Russia|47.23|39.72|EU|4
+Allahābād|India|25.44|81.84|AS|4
+Gaziantep|Türkiye|37.06|37.38|AS|4
+Visakhapatnam|India|17.68|83.20|AS|4
+Sendai|Japan|38.27|140.87|AS|4
+Chelyabinsk|Russia|55.15|61.43|AS|4
+Datong|China|40.09|113.29|AS|4
+Taichung|Taiwan|24.15|120.68|AS|4
+Ufa|Russia|54.74|55.97|EU|4
+Dnipro|Ukraine|48.46|35.04|EU|4
+Campinas|Brazil|-22.91|-47.06|SA|4
+Jabalpur|India|23.17|79.95|AS|4
+Huainan|China|32.63|117.00|AS|4
+San Jose|USA|37.34|-121.89|NA|4
+Donetsk|Ukraine|48.02|37.80|EU|4
+Calgary|Canada|51.05|-114.09|NA|4
+Aurangabad|India|19.88|75.34|AS|4
+Volgograd|Russia|48.72|44.50|EU|4
+Odessa|Ukraine|46.48|30.73|EU|4
+Zhu Cheng City|China|36.00|119.40|AS|4
+Kitakyushu|Japan|33.85|130.85|AS|4
+Solāpur|India|17.67|75.91|AS|4
+Baoding|China|38.85|115.49|AS|4
+Benxi|China|41.29|123.77|AS|4
+Birmingham|United Kingdom|52.48|-1.90|EU|4
+Perm|Russia|58.01|56.25|EU|4
+Srinagar|India|34.09|74.81|AS|4
+Zaria|Nigeria|11.11|7.72|AF|4
+Port Elizabeth|South Africa|-33.96|25.61|AF|4
+Fès|Morocco|34.03|-5.00|AF|4
+Köln|Germany|50.93|6.95|EU|4
+Ulsan|South Korea|35.54|129.32|AS|4
+Chandigarh|India|30.74|76.79|AS|4
+Coimbatore|India|11.01|76.97|AS|4
+Naples|Italy|40.85|14.27|EU|4
+Maceió|Brazil|-9.67|-35.74|SA|4
+Cartagena|Colombia|10.40|-75.51|SA|4
+Changzhou|China|31.77|119.95|AS|4
+Erbil|Iraq|36.18|44.01|AS|4
+Austin|USA|30.27|-97.74|NA|4
+Krasnoyarsk|Russia|56.02|92.87|AS|4
+Jodhpur|India|26.27|73.01|AS|4
+São Luís|Brazil|-2.53|-44.30|SA|4
+Madurai|India|9.92|78.12|AS|4
+Cochabamba|Bolivia|-17.39|-66.16|SA|4
+Kaifeng|China|34.80|114.31|AS|4
+Qom|Iran|34.64|50.88|AS|4
+Guwahati|India|26.18|91.75|AS|4
+Aba|Nigeria|5.11|7.37|AF|4
+Pingdingshan|China|33.74|113.30|AS|4
+Gwalior|India|26.23|78.17|AS|4
+Qiqihar|China|47.34|123.96|AS|4
+Mendoza|Argentina|-32.89|-68.83|SA|4
+Konya|Türkiye|37.87|32.48|AS|4
+Mbuji-Mayi|DR Congo|-6.14|23.59|AF|4
+Vijayawada|India|16.51|80.65|AS|4
+Turin|Italy|45.07|7.69|EU|4
+Mysore|India|12.30|76.64|AS|4
+Jacksonville|USA|30.33|-81.66|NA|4
+Wenzhou|China|28.00|120.67|AS|4
+Liverpool|United Kingdom|53.41|-2.98|EU|4
+Saratov|Russia|51.54|46.01|EU|4
+Columbus|USA|39.96|-83.00|NA|4
+Voronezh|Russia|51.67|39.18|EU|4
+Ranchi|India|23.34|85.31|AS|4
+Takeo|Cambodia|10.99|104.78|AS|4
+Ahvaz|Iran|31.32|48.68|AS|4
+Arequipa|Peru|-16.40|-71.53|SA|4
+Padang|Indonesia|-0.95|100.35|AS|4
+Hubli|India|15.35|75.13|AS|4
+Denpasar|Indonesia|-8.65|115.22|AS|4
+Fort Worth|USA|32.73|-97.32|NA|4
+Indianapolis|USA|39.77|-86.16|NA|4
+Charlotte|USA|35.23|-80.84|NA|4
+Jos|Nigeria|9.93|8.89|AF|4
+Valencia|Spain|39.47|-0.38|EU|4
+Ilorin|Nigeria|8.50|4.54|AF|4
+Barquisimeto|Venezuela|10.06|-69.36|SA|4
+Chihuahua|Mexico|28.64|-106.09|NA|4
+Nanning|China|22.82|108.32|AS|4
+Jerusalem|Israel|31.77|35.22|AS|4
+Bandar Lampung|Indonesia|-5.43|105.26|AS|4
+Mombasa|Kenya|-4.05|39.66|AF|4
+Cebu City|Philippines|10.32|123.89|AS|4
+Zaporizhia|Ukraine|47.82|35.19|EU|4
+Marseille|France|43.30|5.38|EU|4
+Rahim Yar Khan|Pakistan|28.42|70.30|AS|4
+Pasragad Branch|Iran|34.78|48.47|AS|4
+Jalandhar|India|31.33|75.58|AS|4
+Thiruvananthapuram|India|8.49|76.95|AS|4
+Anyang|China|36.10|114.38|AS|4
+San Miguel de Tucumán|Argentina|-26.82|-65.22|SA|4
+Salem|India|11.65|78.16|AS|4
+Mérida|Mexico|20.98|-89.62|NA|4
+Tiruchirappalli|India|10.82|78.70|AS|4
+Homs|Syria|34.73|36.72|AS|4
+Hohhot|China|40.81|111.65|AS|4
+Shangyu|China|30.02|120.87|AS|4
+Łódź|Poland|51.77|19.47|EU|4
+Dammam|Saudi Arabia|26.43|50.10|AS|4
+Xining|China|36.63|101.76|AS|4
+Kahrīz|Iran|34.38|47.06|AS|4
+Kota|India|25.18|75.84|AS|4
+Natal|Brazil|-5.79|-35.21|SA|4
+Bhubaneshwar|India|20.27|85.83|AS|4
+Qinhuangdao|China|39.93|119.59|AS|4
+Hengyang|China|26.89|112.62|AS|4
+Antalya|Türkiye|36.91|30.70|AS|4
+Kraków|Poland|50.06|19.94|EU|4
+Alīgarh|India|27.88|78.07|AS|4
+Da Nang|Vietnam|16.07|108.22|AS|4
+Pietermaritzburg|South Africa|-29.62|30.39|AF|4
+Trujillo|Peru|-8.12|-79.03|SA|4
+Malang|Indonesia|-7.98|112.63|AS|4
+Ciudad Guayana|Venezuela|8.35|-62.64|SA|4
+Bareilly|India|28.37|79.43|AS|4
+Teresina|Brazil|-5.09|-42.80|SA|4
+Xinxiang|China|35.19|113.80|AS|4
+Hegang|China|47.35|130.30|AS|4
+Oyo|Nigeria|7.85|3.93|AF|4
+Quetta|Pakistan|30.18|67.00|AS|4
+Nottingham|United Kingdom|52.95|-1.15|EU|4
+Campo Grande|Brazil|-20.44|-54.65|SA|4
+Muzaffarābād|Pakistan|34.37|73.47|AS|4
+As Sulaymānīyah|Iraq|35.56|45.43|AS|4
+San Luis Potosí|Mexico|22.15|-100.98|NA|4
+Aguascalientes|Mexico|21.88|-102.28|NA|4
+Cúcuta|Colombia|7.89|-72.51|SA|4
+Morādābād|India|28.84|78.78|AS|4
+Langfang|China|39.51|116.69|AS|4
+Zhumadian|China|32.98|114.03|AS|4
+Yantai|China|37.48|121.44|AS|4
+Lviv|Ukraine|49.84|24.02|EU|4
+Hermosillo|Mexico|29.10|-110.98|NA|4
+Edmonton|Canada|53.55|-113.47|NA|4
+Jeonju|South Korea|35.82|127.15|AS|4
+Saltillo|Mexico|25.42|-101.01|NA|4
+Pekanbaru|Indonesia|0.52|101.44|AS|4
+Sevilla|Spain|37.38|-5.97|EU|4
+Tol’yatti|Russia|53.53|49.35|EU|4
+Shizuoka|Japan|34.98|138.38|AS|4
+Rājshāhi|Bangladesh|24.37|88.60|AS|4
+City of Balikpapan|Indonesia|-1.24|116.89|AS|4
+Battagram|Pakistan|34.68|73.02|AS|4
+La Plata|Argentina|-34.92|-57.95|SA|5
+João Pessoa|Brazil|-7.12|-34.86|SA|5
+Ribeirão Preto|Brazil|-21.18|-47.81|SA|5
+São José dos Campos|Brazil|-23.18|-45.89|SA|5
+Chiclayo|Peru|-6.77|-79.84|SA|5
+Bucaramanga|Colombia|7.13|-73.12|SA|5
+Uberlândia|Brazil|-18.92|-48.28|SA|5
+Sorocaba|Brazil|-23.50|-47.46|SA|5
+Mar del Plata|Argentina|-38.00|-57.56|SA|5
+Cuiabá|Brazil|-15.60|-56.10|SA|5
+Salta|Argentina|-24.79|-65.41|SA|5
+Aracaju|Brazil|-10.91|-37.07|SA|5
+Santa Fe|Argentina|-31.65|-60.71|SA|5
+Feira de Santana|Brazil|-12.27|-38.97|SA|5
+Londrina|Brazil|-23.31|-51.16|SA|5
+Juiz de Fora|Brazil|-21.76|-43.35|SA|5
+Joinville|Brazil|-26.30|-48.85|SA|5
+San Juan|Argentina|-31.54|-68.54|SA|5
+Pereira|Colombia|4.81|-75.70|SA|5
+Santa Marta|Colombia|11.24|-74.20|SA|5
+Barcelona|Venezuela|10.14|-64.69|SA|5
+Ibagué|Colombia|4.44|-75.23|SA|5
+Florianópolis|Brazil|-27.60|-48.55|SA|5
+Santos|Brazil|-23.96|-46.33|SA|5
+Maturín|Venezuela|9.75|-63.18|SA|5
+Gaza|Palestine|31.50|34.47|AS|5
+Zürich|Switzerland|47.37|8.55|EU|5
+Bujumbura|Burundi|-3.38|29.36|AF|5
+Newcastle|Australia|-32.93|151.78|OC|5
+Wollongong|Australia|-34.42|150.89|OC|5
+Geelong|Australia|-38.15|144.36|OC|5
+Laayoune|Western Sahara|27.14|-13.19|AF|5
+Townsville|Australia|-19.27|146.81|OC|5
+Bata|Equatorial Guinea|1.86|9.77|AF|5
+Cairns|Australia|-16.92|145.77|OC|5
+Hamilton|New Zealand|-37.78|175.28|OC|5
+Toowoomba|Australia|-27.56|151.95|OC|5
+Dunedin|New Zealand|-45.87|170.50|OC|5
+Tauranga|New Zealand|-37.69|176.17|OC|5
+Launceston|Australia|-41.44|147.13|OC|5
+Bendigo|Australia|-36.76|144.28|OC|5
+Ballarat|Australia|-37.57|143.85|OC|5`;
 const LOCS=RAW.split('\n').map((l,i)=>{const[n,c,la,lo,ct,t]=l.split('|');return{id:i,name:n,country:c,lat:+la,lon:+lo,cont:ct,tier:+t}});
 const CONTS=['NA','SA','EU','AF','AS','OC'];
 const $=s=>document.querySelector(s);
@@ -359,8 +827,16 @@ const fmtKm=k=>k<1?'<1 km':Math.round(k).toLocaleString()+' km';
 function rngFrom(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
   let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const shuffle=(arr,r)=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function pick(cont,tier,r,used){for(let w=0;w<5;w++){const c=LOCS.filter(l=>l.cont===cont&&Math.abs(l.tier-tier)===w&&!used.has(l.id));if(c.length)return c[Math.floor(r()*c.length)]}return null}
-function fiveSet(r){const cs=shuffle(CONTS,r).slice(0,5),used=new Set();return cs.map((c,i)=>{const l=pick(c,i+1,r,used);used.add(l.id);return l})}
+const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;   // true randomness for Unlimited and Toll Road
+const SPREAD=0.3;   // each time a continent was just used, it becomes this much less likely next (keeps games varied without strict rules)
+function pick(tier,r,used,recent=[],daily){const seen=daily?null:new Set(store.seen||[]);
+  const choose=c=>{   /* every continent gets an equal shot (less if it was just used), then a random city within it */
+    const cs=[...new Set(c.map(l=>l.cont))],wts=cs.map(k=>Math.pow(SPREAD,recent.filter(x=>x===k).length));
+    let t=r()*wts.reduce((a,b)=>a+b,0),k=cs[cs.length-1];for(let i=0;i<cs.length;i++){t-=wts[i];if(t<=0){k=cs[i];break}}
+    const inK=c.filter(l=>l.cont===k);return inK[Math.floor(r()*inK.length)]};
+  if(seen)for(let w=0;w<2;w++){const c=LOCS.filter(l=>Math.abs(l.tier-tier)===w&&!used.has(l.id)&&!seen.has(l.id));if(c.length)return choose(c)}   /* places you haven't had lately come first */
+  for(let w=0;w<5;w++){const c=LOCS.filter(l=>Math.abs(l.tier-tier)===w&&!used.has(l.id));if(c.length)return choose(c)}return null}
+function fiveSet(r,daily){const used=new Set(),recent=[];return[1,2,3,4,5].map(t=>{const l=pick(t,r,used,recent,daily);used.add(l.id);recent.push(l.cont);return l})}
 const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>dkey(new Date());
 const puzzleNo=k=>{const[y,m,d]=k.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-LAUNCH)/864e5)+1};
@@ -533,17 +1009,17 @@ function start(mode){closeSheet();pin=null;answer=null;redraw();
   if(mode==='home'){G={mode:'home',phase:'home'};document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));resetView();renderHome();return}
   try{localStorage.setItem('pindrop:last',mode)}catch(e){}
   G={mode,phase:'aim',idx:0,rounds:[],bank:0};
-  if(mode==='daily'){G.key=today();G.locs=fiveSet(rngFrom('pindrop-'+G.key));const s=store.daily[G.key];
+  if(mode==='daily'){G.key=today();G.locs=fiveSet(rngFrom('pindrop-'+G.key),true);const s=store.daily[G.key];
     if(s){G.rounds=s.rounds.map(x=>({...x,loc:LOCS[x.id]}));G.idx=G.rounds.length}}
-  else if(mode==='unlimited')G.locs=fiveSet(Math.random);
+  else if(mode==='unlimited')G.locs=fiveSet(rnd);
   else{G.locs=[];G.recent=[];G.used=new Set();nextToll()}
   document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.m===mode)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   resetView();
   if(mode==='daily'&&G.idx>=5){G.phase='done';renderHud();renderBar();showResults();return}
   renderHud();renderBar()}
-function nextToll(){const n=G.locs.length+1,ok=CONTS.filter(c=>!G.recent.includes(c));const c=ok[Math.floor(Math.random()*ok.length)];
-  let l=pick(c,tollTier(n),Math.random,G.used);if(!l){G.used.clear();l=pick(c,tollTier(n),Math.random,G.used)}
-  G.used.add(l.id);G.locs.push(l);G.recent=[...G.recent,c].slice(-4)}
+function nextToll(){const n=G.locs.length+1;
+  let l=pick(tollTier(n),rnd,G.used,G.recent);if(!l){G.used.clear();l=pick(tollTier(n),rnd,G.used,G.recent)}
+  G.used.add(l.id);G.locs.push(l);G.recent=[...G.recent,l.cont].slice(-4)}
 const cur=()=>G.locs[G.idx];
 const total=()=>G.rounds.reduce((s,r)=>s+r.pts,0);
 let mini=false;try{mini=localStorage.getItem('pindrop:mini')==='1'}catch(e){}
@@ -572,6 +1048,7 @@ function lockIn(){const l=cur();answer=[l.lon,l.lat];const km=d3.geoDistance(pin
   const r={id:l.id,loc:l,g:pin.map(v=>+v.toFixed(3)),km,base,pts:base};
   if(G.mode==='toll'){r.cost=tollCost(G.idx+1);G.bank+=base-r.cost}else r.pts=base*MULT[G.idx];
   G.rounds.push(r);G.phase='reveal';
+  if(G.mode!=='daily'){store.seen=[...(store.seen||[]).filter(x=>x!==l.id),l.id].slice(-300);save()}   /* remember recent places so they don't come back soon */
   if(G.mode==='daily'){store.daily[G.key]={rounds:G.rounds.map(({id,g,km,base,pts})=>({id,g,km,base,pts}))};save()}
   redraw();revealView();renderHud();renderBar()}
 function next(){pin=null;answer=null;redraw();
@@ -625,8 +1102,8 @@ $('#infoBtn').onclick=()=>{const TN=[1,2,4,6,8,10,12,14,16,18,20],tolls=TN.map(n
   <h3>Every guess: 0–100 points</h3><p>Points depend on how far your pin lands from the real spot. Within ${FULL_KM} km is a perfect 100; past ${ZERO_KM.toLocaleString()} km is 0.</p>
   <div class="legend">${leg}</div>
   <table><thead><tr><th>Off by</th><th class="n">Points</th></tr></thead><tbody>${ex}</tbody></table>
-  <h3>Daily and Unlimited</h3><p>Five cities, each from a different continent, getting harder each round. Rounds count ×1, ×1, ×2, ×3, ×3, so the best possible score is 1,000. Everyone gets the same Daily five, and it changes at midnight.</p>
-  <h3>Toll Road</h3><p>An endless run. Each guess earns its 0–100 points into your bank, then pays a toll. The first guess costs 50, the toll climbs to 85 by guess 10, and caps at 95 from guess 20. If your bank drops below zero, the run is over. Places get harder every 4 guesses and never repeat a continent within 5 guesses.</p>
+  <h3>Daily and Unlimited</h3><p>Five cities from all over the world, getting harder each round. Rounds count ×1, ×1, ×2, ×3, ×3, so the best possible score is 1,000. Everyone gets the same Daily five, and it changes at midnight.</p>
+  <h3>Toll Road</h3><p>An endless run. Each guess earns its 0–100 points into your bank, then pays a toll. The first guess costs 50, the toll climbs to 85 by guess 10, and caps at 95 from guess 20. If your bank drops below zero, the run is over. Places get harder every 3 guesses, and the game mixes up continents so runs stay varied.</p>
   <div style="overflow-x:auto"><table><thead><tr><th>Guess</th>${TN.map(n=>`<th class="n">${n}</th>`).join('')}</tr></thead><tbody><tr><td>Toll</td>${tolls}</tr></tbody></table></div>
   <p style="font-size:13px;color:var(--muted);margin-top:12px">Imagery: NASA Blue Marble when zoomed out, Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024) when zoomed in. City positions are approximate city centres. Progress is saved in this browser only.</p>
   <div class="row"><button class="btn go" id="close">Got it</button></div>`;
@@ -635,7 +1112,7 @@ $('#infoBtn').onclick=()=>{const TN=[1,2,4,6,8,10,12,14,16,18,20],tolls=TN.map(n
 /* ---------- routing ---------- */
 let choice='daily';try{choice=localStorage.getItem('pindrop:last')||'daily'}catch(e){}
 function renderHome(){const k=today(),d=store.daily[k],n=d?d.rounds.length:0,sc=d?d.rounds.reduce((a,r)=>a+r.pts,0):0;
-  const M=[['daily','Daily #'+puzzleNo(k),'Five cities, five continents. Same puzzle for everyone today.',n>=5?`Done today · ${sc} pts`:n?`Round ${n+1} of 5 · keep going`:streak()?`${streak()}-day streak`:'New puzzle ready','#ff5b4a'],
+  const M=[['daily','Daily #'+puzzleNo(k),'Five cities from around the world. Same puzzle for everyone today.',n>=5?`Done today · ${sc} pts`:n?`Round ${n+1} of 5 · keep going`:streak()?`${streak()}-day streak`:'New puzzle ready','#ff5b4a'],
     ['unlimited','Unlimited','A fresh random five, as many times as you like.',store.unl.best?`Best ${store.unl.best} / 1000`:'Practice anytime','#3fa7ff'],
     ['toll','Toll Road','Endless run. Every guess pays a rising toll. How long can you last?',store.toll.best?`Best run ${store.toll.best} guesses`:'Survival mode','#12b886']];
   $('#modes').innerHTML=M.map(([id,t,dsc,st,c])=>`<button class="mode" role="radio" data-id="${id}" style="--mc:${c}" aria-checked="${id===choice}"><b>${t}</b><span>${dsc}</span><em>${st}</em></button>`).join('');
