@@ -60,7 +60,13 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
 #gl{touch-action:none;cursor:grab}#gl:active{cursor:grabbing}
 .hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
 .card{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:10px 16px;box-shadow:0 5px 0 var(--ink)}
-.prompt{border-top:8px solid var(--rc,var(--sky))}
+.prompt{border-top:8px solid var(--rc,var(--sky));pointer-events:auto;text-align:left;font:inherit;color:inherit;cursor:pointer;display:block}
+.prompt .hidehint{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-top:4px}
+.prompt.min{width:48px;height:48px;padding:0;border-radius:50%;border-width:2px;background:var(--rc);display:grid;place-items:center}
+.prompt.min svg{width:22px;height:26px}
+.prompt.pulse{animation:pulse 1s ease-out 2}
+@keyframes pulse{0%{box-shadow:0 5px 0 var(--ink),0 0 0 0 var(--rc)}100%{box-shadow:0 5px 0 var(--ink),0 0 0 14px transparent}}
+@media(max-width:600px){.hint{bottom:112px}.bar p{font-size:13px}.prompt:not(.min){padding:8px 12px}.prompt .big{font-size:24px}.prompt .ctry{font-size:13px}.score{padding:8px 12px}.score .big{font-size:22px}}
 .prompt small,.score small{display:block;font-weight:800;font-size:13px;color:var(--muted)}
 .prompt .big{font-size:clamp(26px,5vw,40px)}
 .prompt .ctry{font-weight:700;font-size:15px}
@@ -96,7 +102,7 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
   <canvas id="gl" aria-label="Globe. Drag to spin, pinch or scroll to zoom, tap to drop your pin."></canvas>
   <canvas id="over"></canvas>
   <div class="hud">
-    <div class="card prompt" id="prompt"><small>&nbsp;</small><div class="big">&nbsp;</div></div>
+    <button class="card prompt" id="prompt" aria-label="Hide or show the place card"><small>&nbsp;</small><div class="big">&nbsp;</div></button>
     <div class="card score" id="score"><small>Score</small><div class="big">0</div></div>
   </div>
   <div class="hint"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
@@ -432,13 +438,14 @@ glc.addEventListener('pointerdown',e=>{glc.setPointerCapture(e.pointerId);flight
 glc.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(ptrs.size>=2&&pinch){setAlt(pinch.a*pinch.d/pdist());return}
   if(!drag)return;if(Math.hypot(e.offsetX-drag.sx,e.offsetY-drag.sy)>6)drag.moved=true;
-  if(drag.moved){const s=degPx(),dx=(e.offsetX-drag.x)*s,dy=(e.offsetY-drag.y)*s;tgt.lon=wrap(tgt.lon-dx);tgt.lat=Math.max(-85,Math.min(85,tgt.lat+dy));
+  if(drag.moved){const s=degPx(),cl=v=>Math.max(-60,Math.min(60,v)),dx=cl(e.offsetX-drag.x)*s,dy=cl(e.offsetY-drag.y)*s;tgt.lon=wrap(tgt.lon-dx);tgt.lat=Math.max(-85,Math.min(85,tgt.lat+dy));
     drag.hist.push([performance.now(),-dx,dy]);if(drag.hist.length>6)drag.hist.shift()}
   drag.x=e.offsetX;drag.y=e.offsetY});
 const endPtr=e=>{if(!ptrs.has(e.pointerId))return;
   if(drag&&ptrs.size===1){if(!drag.moved&&e.type==='pointerup')tap(e.offsetX,e.offsetY);
     else{const h=drag.hist.filter(q=>performance.now()-q[0]<100);if(h.length>1){const span=(h.at(-1)[0]-h[0][0])/1000||.016;vel=[h.reduce((s,q)=>s+q[1],0)/span*.6,h.reduce((s,q)=>s+q[2],0)/span*.6]}}}
-  ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};
+  ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null;
+  else if(ptrs.size===1&&drag){const[q]=ptrs.values();drag.x=q.x;drag.y=q.y;drag.hist=[];drag.moved=true}};   /* a finger left a pinch: carry on from the other finger, no jump */
 glc.addEventListener('pointerup',endPtr);glc.addEventListener('pointercancel',endPtr);
 glc.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaMode===1?e.deltaY*16:e.deltaY;setAlt(tgt.alt*Math.exp(Math.max(-60,Math.min(60,d))*.0025))},{passive:false});
 $('#zin').onclick=()=>setAlt(tgt.alt/1.8);$('#zout').onclick=()=>setAlt(tgt.alt*1.8);
@@ -476,12 +483,19 @@ function nextToll(){const n=G.locs.length+1,ok=CONTS.filter(c=>!G.recent.include
   G.used.add(l.id);G.locs.push(l);G.recent=[...G.recent,c].slice(-4)}
 const cur=()=>G.locs[G.idx];
 const total=()=>G.rounds.reduce((s,r)=>s+r.pts,0);
+let mini=false;try{mini=localStorage.getItem('pindrop:mini')==='1'}catch(e){}
+let lastKey='';
+$('#prompt').addEventListener('click',()=>{mini=!mini;try{localStorage.setItem('pindrop:mini',mini?'1':'0')}catch(e){}renderHud()});
 function renderHud(){const l=cur(),p=$('#prompt'),s=$('#score');
   const dots=G.mode==='toll'?'':`<div class="dots">${[0,1,2,3,4].map(i=>`<i style="background:${G.rounds[i]?grade(G.rounds[i].base)[1]:i===G.idx&&G.phase!=='done'?ROUND_COL[i]+'66':''}"></i>`).join('')}</div>`;
   p.style.setProperty('--rc',G.mode==='toll'?'#12b886':ROUND_COL[Math.min(G.idx,4)]);
   if(G.phase==='done'||!l){p.innerHTML=`<small>${G.mode==='toll'?'Toll Road':'Finished'}</small><div class="big">${G.mode==='toll'?'Run over':'Nice work'}</div>${dots}`}
   else{const tag=G.mode==='toll'?`Guess ${G.idx+1} · costs ${tollCost(G.idx+1)}`:`Round ${G.idx+1} of 5 · ×${MULT[G.idx]}`;
-    p.innerHTML=`<small>${tag}</small><div class="big">${esc(l.name)}</div><div class="ctry">${esc(l.country)}</div>${dots}`}
+    p.innerHTML=`<small>${tag}</small><div class="big">${esc(l.name)}</div><div class="ctry">${esc(l.country)}</div>${dots}<span class="hidehint">Tap to hide</span>`}
+  const key=G.mode+G.idx+G.phase;p.classList.toggle('min',mini&&G.phase==='aim');
+  if(mini&&G.phase==='aim'){p.innerHTML=`<svg viewBox="0 0 28 34" aria-hidden="true"><path d="M14 33C14 33 2 19 2 12a12 12 0 0 1 24 0c0 7-12 21-12 21z" fill="#fffaf0" stroke="#13232b" stroke-width="2"/><circle cx="14" cy="12" r="4.5" fill="#13232b"/></svg>`;p.setAttribute('aria-label','Show the place: '+(l?l.name:''));
+    if(key!==lastKey){p.classList.remove('pulse');void p.offsetWidth;p.classList.add('pulse')}}else p.setAttribute('aria-label','Hide the place card');
+  lastKey=key;
   s.innerHTML=G.mode==='toll'?`<small>Bank</small><div class="big">${G.bank}</div>`:`<small>Score</small><div class="big">${total()}</div>`}
 function renderBar(){const b=$('#bar');
   if(G.phase==='aim')b.innerHTML=`<p>${pin?'Happy with it? Tap again to move your pin.':'Drag to spin · pinch or scroll to zoom · tap to drop a pin'}</p><button class="btn go" id="ok" ${pin?'':'disabled'}>Lock it in</button>`;
