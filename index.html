@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pindrop</title>
-<meta name="claude:search" content="Pindrop is a daily geography guessing game: you get five cities from five different continents and tap where each one is on a spinning 3D satellite globe floating in a starry sky with the Milky Way. Closer taps score more, later rounds count double or triple, and you get a colorful emoji score to share. It also has an unlimited mode and Toll Road, an endless survival mode where each guess costs more points. Similar to Wordle-style daily map games and GeoGuessr.">
+<meta name="claude:search" content="Pindrop is a daily geography guessing game: you get five cities from five different continents and tap where each one is on a spinning 3D satellite globe floating in a starry sky with the Milky Way. Closer taps score more, later rounds count double or triple, and you get a colorful emoji score to share. It also has an unlimited mode and Toll Road, an endless survival mode where each guess costs more points. A start screen lets you pick a mode before playing. Similar to Wordle-style daily map games and GeoGuessr.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -31,7 +31,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offs
 <body>
 <style>
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(3vw,14px)}
-.logo{font-size:30px;display:flex;align-items:center;gap:8px}
+.logo{font-size:30px;display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;font-family:"Lilita One",Nunito,sans-serif}
 .logo span:nth-child(2){color:var(--coral)}.logo span:nth-child(3){color:var(--sky)}
 .logo svg{width:28px;height:34px}
 nav{display:flex;gap:4px;background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:3px;margin-left:auto;box-shadow:0 3px 0 var(--ink)}
@@ -44,7 +44,7 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
 @media(max-width:600px){nav{order:3;margin-left:0;width:100%;justify-content:space-between}nav a{padding:8px 10px;flex:1;justify-content:center}.logo{font-size:26px}.info{margin-left:auto}}
 </style>
 <header>
-  <div class="logo"><svg viewBox="0 0 28 34" aria-hidden="true"><path d="M14 33C14 33 2 19 2 12a12 12 0 0 1 24 0c0 7-12 21-12 21z" fill="#ff5b4a" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="12" r="4.5" fill="#ffd447" stroke="currentColor" stroke-width="1.5"/></svg><span>Pin</span><span>drop</span></div>
+  <a class="logo" href="#home" aria-label="Pindrop home"><svg viewBox="0 0 28 34" aria-hidden="true"><path d="M14 33C14 33 2 19 2 12a12 12 0 0 1 24 0c0 7-12 21-12 21z" fill="#ff5b4a" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="12" r="4.5" fill="#ffd447" stroke="currentColor" stroke-width="1.5"/></svg><span>Pin</span><span>drop</span></a>
   <nav aria-label="Game mode">
     <a href="#daily" data-m="daily">Daily</a>
     <a href="#unlimited" data-m="unlimited">Unlimited</a>
@@ -74,6 +74,20 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
 .chip{display:inline-grid;place-items:center;min-width:52px;height:52px;padding:0 8px;border-radius:14px;color:#fff;font-family:"Lilita One";font-size:24px;border:2px solid var(--ink);flex:none}
 .reveal .big{font-size:22px}
 .pts{font-variant-numeric:tabular-nums;white-space:nowrap}
+.home{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 50%,transparent 20%,#000a 75%)}
+.stage.is-home .home{display:flex}.stage.is-home .hud,.stage.is-home .bar,.stage.is-home .hint{display:none}
+.homecard{background:var(--card);border:2px solid var(--ink);border-radius:26px;box-shadow:0 6px 0 var(--ink);padding:22px clamp(16px,4vw,30px);width:min(720px,100%);max-height:100%;overflow:auto;text-align:center}
+.homecard h1{font-size:clamp(32px,6vw,48px)}
+.sub{margin:6px 0 16px;font-weight:700;color:var(--muted)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left}
+.mode{text-align:left;border:2px solid var(--ink);border-radius:18px;padding:14px;background:var(--card);display:flex;flex-direction:column;gap:4px;min-height:44px;transition:transform .15s}
+.mode b{font-family:"Lilita One";font-weight:400;font-size:24px;line-height:1.1}
+.mode span{font-size:14px;font-weight:700;line-height:1.35}
+.mode em{font-style:normal;font-size:13px;font-weight:800;margin-top:auto;padding-top:8px}
+.mode[aria-checked=true]{background:var(--mc);color:#fff;box-shadow:0 5px 0 var(--ink);transform:translateY(-3px)}
+.mode[aria-checked=true] em{color:#fff}
+.startbtn{margin-top:18px;min-width:200px;min-height:54px;font-size:20px}
+@media(max-width:600px){.modes{grid-template-columns:minmax(0,1fr);gap:8px}.mode{padding:10px 14px}.mode span{display:none}.mode em{padding-top:0}.homecard{padding:18px 14px}.sub{margin-bottom:12px}.startbtn{margin-top:14px}}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:#fff;background:#000}
 .hint{position:absolute;right:14px;bottom:86px;display:flex;flex-direction:column;gap:6px}
 .hint button{width:44px;height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font:800 22px Nunito;box-shadow:0 3px 0 var(--ink)}
@@ -87,6 +101,14 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
   </div>
   <div class="hint"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
   <div class="card bar" id="bar"></div>
+  <div class="home" id="home">
+    <div class="homecard">
+      <h1>Where in the world?</h1>
+      <p class="sub">Tap the globe to find each place. Closer pins score more.</p>
+      <div class="modes" id="modes" role="radiogroup" aria-label="Game mode"></div>
+      <button class="btn go startbtn" id="go">Start</button>
+    </div>
+  </div>
   <div class="loading" id="loading">Loading Earth… <span id="prog"></span></div>
 </main>
 
@@ -369,7 +391,8 @@ let last=performance.now();
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   if(flight){const k=Math.min(1,(t-flight.t0)/flight.ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,c=flight.ip(e);
     tgt.lon=cam.lon=c[0];tgt.lat=cam.lat=c[1];tgt.alt=cam.alt=Math.exp(Math.log(flight.a0)+(Math.log(flight.a1)-Math.log(flight.a0))*e);dirty=true;if(k>=1)flight=null}
-  else{if(vel&&!drag){tgt.lon+=vel[0]*dt;tgt.lat=Math.max(-85,Math.min(85,tgt.lat+vel[1]*dt));const f=Math.exp(-dt*4);vel=[vel[0]*f,vel[1]*f];if(Math.hypot(...vel)<.5)vel=null}
+  else{if(G.mode==='home'&&!drag&&!vel)tgt.lon=wrap(tgt.lon+dt*5);
+    if(vel&&!drag){tgt.lon+=vel[0]*dt;tgt.lat=Math.max(-85,Math.min(85,tgt.lat+vel[1]*dt));const f=Math.exp(-dt*4);vel=[vel[0]*f,vel[1]*f];if(Math.hypot(...vel)<.5)vel=null}
     const k=1-Math.exp(-dt*14),dl=wrap(tgt.lon-cam.lon),da=Math.log(tgt.alt)-Math.log(cam.alt);
     if(Math.abs(dl)>1e-4||Math.abs(tgt.lat-cam.lat)>1e-4||Math.abs(da)>1e-4){cam.lon=wrap(cam.lon+dl*k);cam.lat+=(tgt.lat-cam.lat)*k;cam.alt=Math.exp(Math.log(cam.alt)+da*k);dirty=true}}
   if(dirty){dirty=false;draw()}
@@ -432,6 +455,9 @@ requestAnimationFrame(loop);
 /* ---------- game state ---------- */
 let G={},pin=null,answer=null;
 function start(mode){closeSheet();pin=null;answer=null;dirty=true;
+  $('#stage').classList.toggle('is-home',mode==='home');
+  if(mode==='home'){G={mode:'home',phase:'home'};document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));setAlt(START_ALT);renderHome();return}
+  try{localStorage.setItem('pindrop:last',mode)}catch(e){}
   G={mode,phase:'aim',idx:0,rounds:[],bank:0};
   if(mode==='daily'){G.key=today();G.locs=fiveSet(rngFrom('pindrop-'+G.key));const s=store.daily[G.key];
     if(s){G.rounds=s.rounds.map(x=>({...x,loc:LOCS[x.id]}));G.idx=G.rounds.length}}
@@ -508,7 +534,7 @@ function tick(){const el=$('#cd');if(!el)return;const n=new Date(),m=new Date(n)
 function openSheet(){$('#sheet').classList.add('open');$('#panel').scrollTop=0}
 function closeSheet(){$('#sheet').classList.remove('open')}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
-addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&!$('#sheet').classList.contains('open')){($('#ok:not(:disabled)')||$('#next'))?.click()}});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&G.mode==='home'&&!e.target.closest('button')){$('#go').click();return}if(e.key==='Enter'&&!$('#sheet').classList.contains('open')){($('#ok:not(:disabled)')||$('#next'))?.click()}});
 
 $('#infoBtn').onclick=()=>{const TN=[1,2,3,4,5,6,7,8,9,10,11,12],tolls=TN.map(n=>`<td class="n">${tollCost(n)}</td>`).join('');
   const ex=[0,22,250,500,1000,2500,5000,10000,16250].map(k=>`<tr><td>${k.toLocaleString()} km</td><td class="n">${chip(baseScore(k))}</td></tr>`).join('');
@@ -525,7 +551,16 @@ $('#infoBtn').onclick=()=>{const TN=[1,2,3,4,5,6,7,8,9,10,11,12],tolls=TN.map(n=
   $('#close').onclick=closeSheet;openSheet()};
 
 /* ---------- routing ---------- */
-const route=()=>{const m=location.hash.slice(1);start(['daily','unlimited','toll'].includes(m)?m:'daily')};
+let choice='daily';try{choice=localStorage.getItem('pindrop:last')||'daily'}catch(e){}
+function renderHome(){const k=today(),d=store.daily[k],n=d?d.rounds.length:0,sc=d?d.rounds.reduce((a,r)=>a+r.pts,0):0;
+  const M=[['daily','Daily #'+puzzleNo(k),'Five cities, five continents. Same puzzle for everyone today.',n>=5?`Done today · ${sc} pts`:n?`Round ${n+1} of 5 · keep going`:streak()?`${streak()}-day streak`:'New puzzle ready','#ff5b4a'],
+    ['unlimited','Unlimited','A fresh random five, as many times as you like.',store.unl.best?`Best ${store.unl.best} / 1000`:'Practice anytime','#3fa7ff'],
+    ['toll','Toll Road','Endless run. Every guess pays a rising toll. How long can you last?',store.toll.best?`Best run ${store.toll.best} guesses`:'Survival mode','#12b886']];
+  $('#modes').innerHTML=M.map(([id,t,dsc,st,c])=>`<button class="mode" role="radio" data-id="${id}" style="--mc:${c}" aria-checked="${id===choice}"><b>${t}</b><span>${dsc}</span><em>${st}</em></button>`).join('');
+  $('#go').textContent=choice==='daily'&&n>=5?'See today\'s results':choice==='daily'&&n?'Continue':'Start';
+  document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{choice=b.dataset.id;renderHome()})}
+$('#go').onclick=()=>{location.hash=choice};
+const route=()=>{const m=location.hash.slice(1);start(['daily','unlimited','toll'].includes(m)?m:'home')};
 addEventListener('hashchange',route);
 route();
 }
