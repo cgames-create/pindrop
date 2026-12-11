@@ -100,6 +100,21 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
 .mode[aria-checked=true] em{color:#fff}
 .startbtn{margin-top:18px;min-width:200px;min-height:54px;font-size:20px}
 @media(max-width:600px){.modes{grid-template-columns:minmax(0,1fr);gap:8px}.mode{padding:10px 14px}.mode span{display:none}.mode em{padding-top:0}.homecard{padding:18px 14px}.sub{margin-bottom:12px}.startbtn{margin-top:14px}}
+.roast{position:absolute;left:50%;top:24%;transform:translate(-50%,-10px) scale(.9);width:min(420px,calc(100% - 40px));opacity:0;pointer-events:none;transition:opacity .25s,transform .25s cubic-bezier(.3,1.6,.5,1);text-align:center;z-index:3}
+.roast.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;cursor:pointer}
+.roast .rc{border:3px solid var(--ink);border-radius:20px;padding:14px 18px;box-shadow:0 6px 0 var(--ink);position:relative;overflow:hidden}
+.roast b{display:block;font-family:"Lilita One";font-weight:400;font-size:26px;line-height:1.1;margin-bottom:4px}
+.roast span{font-weight:800;font-size:16px;line-height:1.35}
+.roast.mild .rc{background:#ff9f1c;color:#13232b}
+.roast.savage .rc{background:#3b2a5c;color:#fff}
+.roast.savage{animation:shake .45s 1}
+.roast.legend .rc{background:linear-gradient(135deg,#ffd447,#ff9f1c 55%,#ff5b4a);color:#13232b}
+.roast.legend b{font-size:34px}
+@keyframes shake{0%,100%{margin-left:0}20%{margin-left:-10px}40%{margin-left:9px}60%{margin-left:-6px}80%{margin-left:4px}}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(190px) rotate(540deg);opacity:0}}
+@media(max-width:600px){.roast{top:30%}.roast b{font-size:22px}.roast.legend b{font-size:28px}}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:#fff;background:#000}
 .hint{position:absolute;right:14px;bottom:86px;display:flex;flex-direction:column;gap:6px}
 .hint button{width:44px;height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font:800 22px Nunito;box-shadow:0 3px 0 var(--ink)}
@@ -114,6 +129,7 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
   </div>
   <div class="hint"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
   <div class="card bar" id="bar"></div>
+  <div class="roast" id="roast" role="status" aria-live="polite"></div>
   <div class="home" id="home">
     <div class="homecard">
       <h1>Where in the world?</h1>
@@ -160,14 +176,15 @@ pre.share{background:#13232b;color:#fffaf0;border-radius:14px;padding:12px 14px;
 /* ---------- SETTINGS: change the rules here ---------- */
 const MULT=[1,1,2,3,3];                 // daily/unlimited round multipliers (max 1,000)
 const FULL_KM=22, ZERO_KM=16250, CURVE=3.4;   // 100 pts within 22 km, ~81 at 1,000 km, 0 past 16,250 km
-const baseScore=km=>km<=FULL_KM?100:km>=ZERO_KM?0:Math.round(100*Math.pow(1-(km-FULL_KM)/(ZERO_KM-FULL_KM),CURVE));
+const FAR_KM=Math.PI*6371;   // ~20,015 km: the far side of the planet
+const baseScore=km=>km<=FULL_KM?100:km>=ZERO_KM?-Math.min(100,Math.round(100*(km-ZERO_KM)/(FAR_KM-ZERO_KM))):Math.round(100*Math.pow(1-(km-FULL_KM)/(ZERO_KM-FULL_KM),CURVE));   // past 16,250 km you lose points, down to -100 on the exact opposite side of Earth
 const tollCost=n=>n>=20?95:Math.round(95-45*Math.pow(1-(n-1)/19,2.343)); // Toll Road: 50 on guess 1, 85 by guess 10, capped at 95 from guess 20
 const tollTier=n=>Math.min(5,1+Math.floor((n-1)/3));            // Toll Road difficulty ramps every 3 guesses
 const LAUNCH=Date.UTC(2026,11,10);      // puzzle #1
 const SITE='https://cgames-create.github.io/pindrop/';   // added to shared results
 const REVEAL_SHARE=0.32;                // on reveal, the guess-to-answer line fills ~32% of the screen
 const ROUND_COL=['#3fa7ff','#12b886','#ff9f1c','#ff5b4a','#e83e8c'];
-const grade=b=>b>=95?['🎯','#12b886']:b>=85?['🔥','#3fa7ff']:b>=70?['✨','#7c5cff']:b>=50?['👍','#ff9f1c']:b>=25?['🤔','#ff5b4a']:['🫠','#e83e8c'];
+const grade=b=>b>=95?['🎯','#12b886']:b>=85?['🔥','#3fa7ff']:b>=70?['✨','#7c5cff']:b>=50?['👍','#ff9f1c']:b>=25?['🤔','#ff5b4a']:b>=0?['🫠','#e83e8c']:['💀','#3b2a5c'];
 
 /* name|country|lat|lon|continent|tier (1 easiest … 5 hardest) */
 const RAW=`New York|USA|40.71|-74.01|NA|1
@@ -1042,19 +1059,31 @@ function renderHud(){const l=cur(),p=$('#prompt'),s=$('#score');
 function renderBar(){const b=$('#bar');
   if(G.phase==='aim')b.innerHTML=`<p>${pin?'Happy with it? Tap again to move your pin.':'Drag to spin · pinch or scroll to zoom · tap to drop a pin'}</p><button class="btn go" id="ok" ${pin?'':'disabled'}>Lock it in</button>`;
   else if(G.phase==='reveal'){const r=G.rounds.at(-1),last=G.mode==='toll'?G.bank<0:G.idx===4;
-    const math=G.mode==='toll'?`+${r.base} − ${r.cost} toll = <b>${r.base-r.cost>=0?'+':''}${r.base-r.cost}</b>`:`${r.base} × ${MULT[G.idx]} = <b>${r.pts}</b>`;
+    const math=G.mode==='toll'?`${r.base>=0?'+':''}${r.base} − ${r.cost} toll = <b>${r.base-r.cost>=0?'+':''}${r.base-r.cost}</b>`:`${r.base} × ${MULT[G.idx]} = <b>${r.pts}</b>`;
     b.innerHTML=`<div class="reveal">${chip(r.base)}<div><div class="big">${emoji(r.base)} ${fmtKm(r.km)} away</div><p class="pts">${math}</p></div></div><button class="btn go" id="next">${last?'See results':'Next'}</button>`}
   else b.innerHTML=`<p>${G.mode==='daily'?'Come back tomorrow for a new five.':'Want another go?'}</p><button class="btn go" id="again">${G.mode==='daily'?'Show results':'Play again'}</button>`;
   $('#ok')?.addEventListener('click',lockIn);$('#next')?.addEventListener('click',next);
   $('#again')?.addEventListener('click',()=>G.mode==='daily'?showResults():start(G.mode))}
+/* ---------- roasts for bad guesses, and glory for a perfect -100 ---------- */
+const ROAST_MILD=[["Bold guess.","Wrong, but bold."],["Did you spin the globe and close your eyes?","Because that's what it looks like."],["{city} would like a word.","It's been waiting {km} away."],["Geography teachers everywhere just felt a chill.",""],["You were on the right… planet.","So that's something."],["Your GPS wants to talk to you.","{km} off. Yikes."],["That pin needs a passport.","And a map. And an apology."],["Close!","If 'close' means 'not at all.'"],["Somewhere, a globe is quietly crying.",""],["Respectfully: no.","{city} is nowhere near there."]];
+const ROAST_SAVAGE=[["NEGATIVE points.","You didn't just miss {city}, you un-found it."],["That's not a guess.","That's a cry for help."],["You owe the game points now.","Pay up."],["Tapping with your elbow would've gone better.",""],["Scientists will study this guess.","For all the wrong reasons."],["Your sense of direction filed for bankruptcy.",""],["{city} is that way →","No, the OTHER way. All of the other way."],["Impressively, historically wrong.","{km} of pure confidence."],["Did you hold the map upside down?","And then the globe? And then your phone?"],["A random tap had better odds.","A blindfolded random tap."]];
+const LEGEND=[["PERFECTLY BAD!","The exact opposite side of the world from {city}. Legendary."],["−100. FLAWLESS.","You found the single farthest spot from {city}. That takes real skill."],["ANTIPODE ACHIEVED!","Magellan would be proud. Confused, but proud."],["A masterpiece of failure.","Frame this one. It may never happen again."]];
+let roastT=0;
+function roast(base,l,km){const el=$('#roast');let kind,set;
+  if(base<=-100){kind='legend';set=LEGEND}else if(base<0){kind='savage';set=ROAST_SAVAGE}else if(base<25){kind='mild';set=ROAST_MILD}else return;
+  const [t,sub]=set[Math.floor(rnd()*set.length)],fill=x=>esc(x).replace(/\{city\}/g,esc(l.name)).replace(/\{km\}/g,fmtKm(km));
+  const conf=kind==='legend'?`<div class="confetti">${Array.from({length:36},(_,i)=>`<i style="left:${rnd()*100}%;background:${ROUND_COL[i%5]};animation-delay:${(rnd()*.6).toFixed(2)}s"></i>`).join('')}</div>`:'';
+  el.className='roast '+kind;el.innerHTML=`<div class="rc">${conf}<b>${kind==='savage'?'💀 ':kind==='legend'?'🏆 ':''}${fill(t)}</b>${sub?`<span>${fill(sub)}</span>`:''}</div>`;
+  void el.offsetWidth;el.classList.add('show');clearTimeout(roastT);roastT=setTimeout(()=>el.classList.remove('show'),kind==='legend'?5000:3200)}
+$('#roast').addEventListener('click',()=>$('#roast').classList.remove('show'));
 function lockIn(){const l=cur();answer=[l.lon,l.lat];const km=d3.geoDistance(pin,answer)*6371,base=baseScore(km);
   const r={id:l.id,loc:l,g:pin.map(v=>+v.toFixed(3)),km,base,pts:base};
   if(G.mode==='toll'){r.cost=tollCost(G.idx+1);G.bank+=base-r.cost}else r.pts=base*MULT[G.idx];
-  G.rounds.push(r);G.phase='reveal';
+  G.rounds.push(r);G.phase='reveal';roast(base,l,km);
   if(G.mode!=='daily'){store.seen=[...(store.seen||[]).filter(x=>x!==l.id),l.id].slice(-300);save()}   /* remember recent places so they don't come back soon */
   if(G.mode==='daily'){store.daily[G.key]={rounds:G.rounds.map(({id,g,km,base,pts})=>({id,g,km,base,pts}))};save()}
   redraw();revealView();renderHud();renderBar()}
-function next(){pin=null;answer=null;redraw();
+function next(){pin=null;answer=null;redraw();$('#roast').classList.remove('show');
   if(G.mode==='toll'){if(G.bank<0)return finish();G.idx++;nextToll()}
   else{if(G.idx===4)return finish();G.idx++}
   G.phase='aim';resetView(true);renderHud();renderBar()}
@@ -1099,10 +1128,10 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&G.mode==='home'&&!e.target.closest('button')){$('#go').click();return}if(e.key==='Enter'&&!$('#sheet').classList.contains('open')){($('#ok:not(:disabled)')||$('#next'))?.click()}});
 
 $('#infoBtn').onclick=()=>{const TN=[1,2,4,6,8,10,12,14,16,18,20],tolls=TN.map(n=>`<td class="n">${tollCost(n)}</td>`).join('');
-  const ex=[0,22,250,500,1000,2500,5000,10000,16250].map(k=>`<tr><td>${k.toLocaleString()} km</td><td class="n">${chip(baseScore(k))}</td></tr>`).join('');
-  const leg=[[95,'95+'],[85,'85+'],[70,'70+'],[50,'50+'],[25,'25+'],[0,'under 25']].map(([b,t])=>`<span style="background:${grade(b)[1]}">${emoji(b)} ${t}</span>`).join('');
+  const ex=[0,22,250,500,1000,2500,5000,10000,16250,18000,20015].map(k=>`<tr><td>${k.toLocaleString()} km</td><td class="n">${chip(baseScore(k))}</td></tr>`).join('');
+  const leg=[[95,'95+'],[85,'85+'],[70,'70+'],[50,'50+'],[25,'25+'],[0,'0–24'],[-1,'negative']].map(([b,t])=>`<span style="background:${grade(b)[1]}">${emoji(b)} ${t}</span>`).join('');
   $('#panel').innerHTML=`<h2>How scoring works</h2>
-  <h3>Every guess: 0–100 points</h3><p>Points depend on how far your pin lands from the real spot. Within ${FULL_KM} km is a perfect 100; past ${ZERO_KM.toLocaleString()} km is 0.</p>
+  <h3>Every guess: 0–100 points</h3><p>Points depend on how far your pin lands from the real spot. Within ${FULL_KM} km is a perfect 100. At ${ZERO_KM.toLocaleString()} km it hits 0, and anything farther goes negative, down to −100 on the exact opposite side of the world. Negative rounds are multiplied too, so they really hurt late in the game.</p>
   <div class="legend">${leg}</div>
   <table><thead><tr><th>Off by</th><th class="n">Points</th></tr></thead><tbody>${ex}</tbody></table>
   <h3>Daily and Unlimited</h3><p>Five cities from all over the world, getting harder each round. Rounds count ×1, ×1, ×2, ×3, ×3, so the best possible score is 1,000. Everyone gets the same Daily five, and it changes at midnight.</p>
