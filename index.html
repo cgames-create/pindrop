@@ -472,6 +472,7 @@ loadTex('sky.jpg',g=>{gotS=g;showProg()}).then(t=>{skyMat.map=t;skyMat.color.set
 requestAnimationFrame(loop);}
 
 /* ---------- Satellite globe (MapLibre + free Sentinel-2 imagery, sharp down to ~10 m). Falls back to the NASA globe above if it can't load. ---------- */
+const MERC_MAX=85.0511;   // the smooth NASA picture covers the globe when zoomed out; detailed Sentinel-2 imagery fades in as you zoom
 const S2_TILES='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg';
 const S2_CREDIT='<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless - https://s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024)';
 const MB_MAXZ=()=>18;   // no practical zoom limit in any mode (imagery is sharpest up to about zoom 13)
@@ -493,14 +494,18 @@ function useMap(){
   let loaded=false;const fail=()=>{if(ENG==='map')useThree()};
   try{map=new maplibregl.Map({container:'mb',center:[10,25],zoom:START_Z,minZoom:0.6,maxZoom:MB_MAXZ(),dragRotate:false,pitchWithRotate:false,touchPitch:false,renderWorldCopies:false,attributionControl:false,
     style:{version:8,projection:{type:'globe'},sky:{'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,7,0]},
-      sources:{s2:{type:'raster',tiles:[S2_TILES],tileSize:256,maxzoom:13,attribution:S2_CREDIT},arc:{type:'geojson',lineMetrics:true,data:EMPTY}},
-      layers:[{id:'s2',type:'raster',source:'s2'},{id:'arc',type:'line',source:'arc',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':4,'line-gradient':['interpolate',['linear'],['line-progress'],0,'#ff5b4a',1,'#ffd447']}}]}})}
+      sources:{nasa:{type:'image',url:'earth_merc.jpg',coordinates:[[-180,MERC_MAX],[180,MERC_MAX],[180,-MERC_MAX],[-180,-MERC_MAX]]},
+        s2:{type:'raster',tiles:[S2_TILES],tileSize:256,minzoom:4,maxzoom:13,attribution:S2_CREDIT},arc:{type:'geojson',lineMetrics:true,data:EMPTY}},
+      layers:[{id:'pole',type:'background',paint:{'background-color':'#0c234c'}},   /* fills the tiny gap at the poles the flat picture can't reach */
+        {id:'nasa',type:'raster',source:'nasa',paint:{'raster-fade-duration':0}},
+        {id:'s2',type:'raster',source:'s2',minzoom:4.5,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],4.5,0,6,1],'raster-fade-duration':120}},{id:'arc',type:'line',source:'arc',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':4,'line-gradient':['interpolate',['linear'],['line-progress'],0,'#ff5b4a',1,'#ffd447']}}]}})}
   catch(e){return fail()}
   map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
   map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');
   const to=setTimeout(()=>{if(!loaded)fail()},12000);
   let errs=0;map.on('error',()=>{if(!loaded&&++errs>=6)fail()});   /* a few stray tile errors are fine; many before the globe appears means imagery is unreachable */
   map.on('load',()=>{loaded=true;clearTimeout(to);$('#loading')?.remove();redraw()});
+  let south=false;map.on('move',()=>{const s2=map.getCenter().lat<0;if(s2!==south){south=s2;map.setPaintProperty('pole','background-color',south?'#e9e9ea':'#0c234c')}});   /* Arctic ocean blue up north, Antarctic white down south */
   map.on('click',e=>{if(G.phase!=='aim')return;pin=[e.lngLat.lng,e.lngLat.lat];redraw();renderBar()});
   let lt=performance.now();const spin=t=>{const dt=Math.min(.05,(t-lt)/1000);lt=t;
     if(ENG!=='map'||!map)return;if(G.mode==='home'&&loaded&&!map.isMoving()){const c=map.getCenter();map.setCenter([c.lng+dt*5,c.lat])}requestAnimationFrame(spin)};
@@ -623,7 +628,7 @@ $('#infoBtn').onclick=()=>{const TN=[1,2,4,6,8,10,12,14,16,18,20],tolls=TN.map(n
   <h3>Daily and Unlimited</h3><p>Five cities, each from a different continent, getting harder each round. Rounds count ×1, ×1, ×2, ×3, ×3, so the best possible score is 1,000. Everyone gets the same Daily five, and it changes at midnight.</p>
   <h3>Toll Road</h3><p>An endless run. Each guess earns its 0–100 points into your bank, then pays a toll. The first guess costs 50, the toll climbs to 85 by guess 10, and caps at 95 from guess 20. If your bank drops below zero, the run is over. Places get harder every 4 guesses and never repeat a continent within 5 guesses.</p>
   <div style="overflow-x:auto"><table><thead><tr><th>Guess</th>${TN.map(n=>`<th class="n">${n}</th>`).join('')}</tr></thead><tbody><tr><td>Toll</td>${tolls}</tr></tbody></table></div>
-  <p style="font-size:13px;color:var(--muted);margin-top:12px">Satellite imagery: Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024); NASA Blue Marble as a backup. City positions are approximate city centres. Progress is saved in this browser only.</p>
+  <p style="font-size:13px;color:var(--muted);margin-top:12px">Imagery: NASA Blue Marble when zoomed out, Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024) when zoomed in. City positions are approximate city centres. Progress is saved in this browser only.</p>
   <div class="row"><button class="btn go" id="close">Got it</button></div>`;
   $('#close').onclick=closeSheet;openSheet()};
 
