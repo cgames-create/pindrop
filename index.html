@@ -9850,6 +9850,12 @@ function fb(){if(FB)return FB;
     const db=firebase.database();let off=0;db.ref('.info/serverTimeOffset').on('value',s=>off=s.val()||0);
     FB_NOW=()=>Date.now()+off;return{db,uid:user.uid,now:FB_NOW,TS:firebase.database.ServerValue.TIMESTAMP}})();
   FB.catch(()=>{FB=null});return FB}
+/* stay connected only while something online is happening: a score post, leaderboard, nickname check or an online game.
+   Everyone else is disconnected, so they don't count toward Firebase's 100-at-once limit. */
+let fbBusy=0,fbOffT=0;
+const fbOn=()=>{clearTimeout(fbOffT);if(window.firebase&&firebase.apps.length)firebase.database().goOnline()};
+const fbIdle=()=>{clearTimeout(fbOffT);fbOffT=setTimeout(()=>{if(!fbBusy&&!roomRef&&window.firebase&&firebase.apps.length)firebase.database().goOffline()},1500)};
+async function fbRun(fn){const f=await fb();fbOn();fbBusy++;try{return await fn(f)}finally{fbBusy--;if(!fbBusy)fbIdle()}}
 /* turn a Firebase error into a plain hint (and the raw code, for troubleshooting) */
 function fbWhy(e){const c=(e&&(e.code||e.message))||String(e);
   if(/operation-not-allowed|admin-restricted/.test(c))return'Anonymous sign-in is turned off in Firebase. ('+c+')';
@@ -9874,10 +9880,10 @@ function nameProblem(n){if(!n)return'Type a nickname first.';if(n.length<2)retur
 const nameKey=n=>n.toLowerCase().replace(/[.#$\[\]\/\s]/g,'_');
 const claimed=()=>{try{return localStorage.getItem('pindrop:claimed')||''}catch(e){return''}};
 /* reserve a nickname so nobody else can use it; frees your old one */
-async function claimName(n){const{db,uid}=await fb();const k=nameKey(n);
+async function claimName(n){return fbRun(async({db,uid})=>{const k=nameKey(n);
   const r=await db.ref('names/'+k).transaction(v=>v===null||v===uid?uid:undefined);if(!r.committed)return false;
   const old=claimed();if(old&&nameKey(old)!==k)db.ref('names/'+nameKey(old)).transaction(v=>v===uid?null:undefined).catch(()=>{});
-  setName(n);try{localStorage.setItem('pindrop:claimed',n)}catch(e){}return true}
+  setName(n);try{localStorage.setItem('pindrop:claimed',n)}catch(e){}return true})}
 async function pickName(raw,errEl){const n=cleanName(raw),bad=nameProblem(n);if(bad){errEl.textContent=bad;return null}
   errEl.textContent='Checking…';try{if(await claimName(n)){errEl.textContent='';return n}errEl.textContent=`"${n}" is taken. Try another nickname.`;return null}
   catch(e){errEl.textContent='Couldn\'t check the nickname. '+fbWhy(e);return null}}
@@ -9885,12 +9891,12 @@ async function pickName(raw,errEl){const n=cleanName(raw),bad=nameProblem(n);if(
 /* ---------- leaderboards ---------- */
 async function postScore(){if(!['daily','unlimited','toll'].includes(G.mode)||G.phase!=='done'||G.posted||!getName())return;
   G.posted=true;const name=getName(),mode=G.mode,score=total(),len=survived(),key=G.key,diff=G.diff;
-  try{const{db,uid,TS}=await fb();
+  try{await fbRun(async({db,uid,TS})=>{
     if(claimed()!==name&&!(await claimName(name))){G.posted=false;setName('');return lbRow(`"${name}" is already taken. Pick another nickname.`)}
     if(mode==='daily')await db.ref(`${lbPath('daily',diff)}/${key}/${uid}`).set({name,score,t:TS}).catch(()=>{});
     if(mode==='unlimited')await db.ref(`${lbPath('unl',diff)}/${uid}`).transaction(v=>({name,games:((v&&v.games)||0)+1,total:((v&&v.total)||0)+score}));
     if(mode==='toll')await db.ref(`${lbPath('toll',diff)}/${uid}`).transaction(v=>({name,best:Math.max((v&&v.best)||0,len)}));
-    const el=$('#lbrow');if(el)el.innerHTML=`<p style="font-weight:800;margin:0">🏆 Posted to the leaderboard as ${esc(name)}. <button class="linkbtn" id="seeLb">See the leaderboard</button></p>`,$('#seeLb').onclick=()=>{lbDiff=diff;showBoard(mode)}}
+    const el=$('#lbrow');if(el)el.innerHTML=`<p style="font-weight:800;margin:0">🏆 Posted to the leaderboard as ${esc(name)}. <button class="linkbtn" id="seeLb">See the leaderboard</button></p>`,$('#seeLb').onclick=()=>{lbDiff=diff;showBoard(mode)}})}
   catch(e){G.posted=false;const el=$('#lbrow');if(el){el.innerHTML=`<p class="err" style="margin:0">Couldn't reach the leaderboard. ${esc(fbWhy(e))}</p><button class="btn" id="lbRetry" style="margin-top:8px">Try again</button>`;$('#lbRetry').onclick=()=>{el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting…</p>';postScore()}}}}
 function lbRow(msg){const el=$('#lbrow');if(!el)return;
   if(getName()){el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting to the leaderboard…</p>';postScore();return}
@@ -9902,14 +9908,14 @@ async function showBoard(tab,d){if(tab)lbTab=tab;if(d)lbDiff=d;if(!lbDiff)lbDiff
   const foot=`<div class="row"><button class="btn" id="chgName">${getName()?'Change nickname ('+esc(getName())+')':'Set nickname'}</button><button class="btn go" id="close">Close</button></div>`;
   const paint=body=>{$('#panel').innerHTML=head+body+foot;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showBoard(b.dataset.t));document.querySelectorAll('#lbd button').forEach(b=>b.onclick=()=>showBoard(null,b.dataset.d));$('#close').onclick=closeSheet;$('#chgName').onclick=nameSheet};
   paint('<p style="font-weight:800;color:var(--muted)">Loading…</p>');openSheet();
-  try{const{db,uid}=await fb();let rows=[],note='';
+  try{await fbRun(async({db,uid})=>{let rows=[],note='';
     if(lbTab==='daily'){const v=(await db.ref(lbPath('daily',bd)+'/'+today()).once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.score,txt:x.score})).sort((a,b)=>b.val-a.val);note=`Today's Daily #${puzzleNo(today())}. Everyone gets one try.`}
     if(lbTab==='unlimited'){const v=(await db.ref(lbPath('unl',bd)).once('value')).val()||{};const all=Object.entries(v).map(([u,x])=>({u,name:x.name,games:x.games,val:Math.round(x.total/x.games)}));
       rows=all.sort((a,b)=>b.val-a.val).map(x=>({...x,txt:`${x.val} avg · ${x.games} game${x.games===1?'':'s'}`}));
       note='Highest average score per game.'}
     if(lbTab==='toll'){const v=(await db.ref(lbPath('toll',bd)).once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.best,txt:x.best+' guesses'})).sort((a,b)=>b.val-a.val);note='Longest Toll Road run.'}
     const body=`<p style="margin:0 0 8px;font-weight:700;color:var(--muted)">${esc(note)}</p>`+(rows.length?`<table><tbody>${rows.slice(0,50).map((r,i)=>`<tr class="${r.u===uid?'me':''}"><td style="width:42px;font-weight:800">${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td style="font-weight:800">${esc(r.name)}${r.u===uid?' (you)':''}</td><td class="n" style="font-weight:800">${esc(r.txt)}</td></tr>`).join('')}</tbody></table>`:'<p>No scores yet. Be the first!</p>');
-    paint(body)}
+    paint(body)})}
   catch(e){paint(`<p class="err">Couldn't load the leaderboard. ${esc(fbWhy(e))}</p>`)}}
 function nameSheet(after){const cur0=getName();
   $('#panel').innerHTML=`<h2>Your nickname</h2><p>Shown on leaderboards and in online games. Up to 16 characters.</p><input class="namein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="nm" maxlength="16" value="${esc(cur0)}" placeholder="Nickname"><p class="err" id="nmerr" style="margin:6px 0 0"></p><div class="row"><button class="btn go" id="nmok">Save</button><button class="btn" id="close">Cancel</button></div>`;
@@ -9992,18 +9998,18 @@ function onlineSheet(code){const draw=(msg)=>{$('#panel').innerHTML=`<h2>Online 
     const nameOk=async()=>{if(cleanName($('#nm').value)===claimed()&&claimed())return true;return !!(await pickName($('#nm').value,$('#nmerr')))};
     $('#create').onclick=async()=>{if(!(await nameOk()))return;$('#create').disabled=true;$('#create').textContent='Creating…';try{await createRoom()}catch(e){draw('Couldn\'t create a game. '+fbWhy(e))}};
     $('#join').onclick=async()=>{if(!(await nameOk()))return;const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return draw('Codes are 4 letters or numbers.');$('#join').disabled=true;try{const m=await joinRoom(c);if(m)draw(m)}catch(e){draw('Couldn\'t join. '+fbWhy(e))}}};
-  draw();openSheet();fb().catch(()=>{})}
-async function createRoom(){const{db,uid,TS}=await fb();let code;
+  draw();openSheet();fbRun(async()=>{}).catch(()=>{})}   /* warm up the connection, then let it rest */
+async function createRoom(){const{db,uid,TS}=await fb();fbOn();let code;
   for(let i=0;i<8;i++){code=Array.from({length:4},()=>CODECH[Math.floor(rnd()*CODECH.length)]).join('');
     const r=await db.ref('rooms/'+code).transaction(v=>v&&v.state!=='done'&&Date.now()-(v.created||0)<864e5?undefined:{host:uid,created:Date.now(),state:'lobby',round:0,timer:0,diff:DIFF,seed:'room-'+code+'-'+Math.floor(rnd()*1e9),players:null,guesses:null});
     if(r.committed)break;code=null}
-  if(!code)throw new Error('no code');return enterRoom(code)}
-async function joinRoom(code){const{db,uid}=await fb();const v=(await db.ref('rooms/'+code).once('value')).val();
+  if(!code){fbIdle();throw new Error('no code')}return enterRoom(code)}
+async function joinRoom(code){const{db,uid}=await fb();fbOn();const v=(await db.ref('rooms/'+code).once('value')).val();if(!v||(v.state!=='lobby'&&!(v.players&&v.players[uid]))||(v.players&&Object.keys(v.players).length>=8&&!v.players[uid]))fbIdle();
   if(!v)return'No game with that code. Check it and try again.';
   if(v.state!=='lobby'&&!(v.players&&v.players[uid]))return'That game has already started.';
   if(v.players&&Object.keys(v.players).length>=8&&!v.players[uid])return'That game is full (8 players).';
   return enterRoom(code)}
-async function enterRoom(code){const{db,uid,TS}=await fb();leaveRoom();
+async function enterRoom(code){const{db,uid,TS}=await fb();leaveRoom();fbOn();
   roomRef=db.ref('rooms/'+code);const me=roomRef.child('players/'+uid);
   const used=Object.values((await roomRef.child('players').once('value')).val()||{}).map(p=>p.color);
   await me.update({name:getName(),color:PCOL.find(c=>!used.includes(c))||PCOL[0],j:TS,on:true});
@@ -10012,7 +10018,7 @@ async function enterRoom(code){const{db,uid,TS}=await fb();leaveRoom();
   conn.on('value',onConn);presence={conn,onConn,me};
   G={mode:'online',multi:true,code,uid,phase:'lobby',idx:0,res:[],players:[]};
   roomRef.on('value',s=>onRoom(s.val()));clearInterval(tickT);tickT=setInterval(onTick,500)}
-function leaveRoom(){if(presence){presence.conn.off('value',presence.onConn);presence=null}if(roomRef){roomRef.off();if(G&&G.uid)roomRef.child('players/'+G.uid+'/on').set(false);roomRef=null}clearInterval(tickT);room=null}
+function leaveRoom(){if(presence){presence.conn.off('value',presence.onConn);presence=null}if(roomRef){roomRef.off();if(G&&G.uid)roomRef.child('players/'+G.uid+'/on').set(false);roomRef=null;fbIdle()}clearInterval(tickT);room=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&presence&&roomRef)presence.me.child('on').set(true)});
 function timeLeft(){if(!room||!room.timer||!room.start||!FB_NOW)return null;return Math.max(0,Math.ceil((room.start+room.timer*1000-FB_NOW())/1000))}
 function onRoom(v){if(!v){leaveRoom();return goMode('multi')}room=v;
