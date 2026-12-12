@@ -1295,7 +1295,7 @@ function mNext(){$('#roast').classList.remove('show');
   if(!G.isHost)return;fb().then(({db,TS})=>db.ref('rooms/'+G.code).update(G.idx===4?{state:'done'}:{state:'play',round:G.idx+1,start:TS}))}
 
 /* ---------- online multiplayer ---------- */
-let room=null,roomRef=null,tickT=0;
+let room=null,roomRef=null,tickT=0,presence=null;
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function onlineSheet(code){const draw=(msg)=>{$('#panel').innerHTML=`<h2>Online game</h2>
     <label style="font-weight:800">Your nickname<input class="namein" id="nm" maxlength="16" value="${esc(getName())}" placeholder="Nickname" style="margin-top:4px"></label>
@@ -1320,10 +1320,14 @@ async function joinRoom(code){const{db,uid}=await fb();const v=(await db.ref('ro
 async function enterRoom(code){const{db,uid,TS}=await fb();leaveRoom();
   roomRef=db.ref('rooms/'+code);const me=roomRef.child('players/'+uid);
   const used=Object.values((await roomRef.child('players').once('value')).val()||{}).map(p=>p.color);
-  await me.update({name:getName(),color:PCOL.find(c=>!used.includes(c))||PCOL[0],j:TS,on:true});me.child('on').onDisconnect().set(false);
+  await me.update({name:getName(),color:PCOL.find(c=>!used.includes(c))||PCOL[0],j:TS,on:true});
+  /* presence: whenever the connection comes back (after switching apps, locking the phone, spotty signal), mark yourself here again */
+  const conn=db.ref('.info/connected'),onConn=s=>{if(s.val()===true&&roomRef){me.child('on').onDisconnect().set(false);me.child('on').set(true)}};
+  conn.on('value',onConn);presence={conn,onConn,me};
   G={mode:'online',multi:true,code,uid,phase:'lobby',idx:0,res:[],players:[]};
   roomRef.on('value',s=>onRoom(s.val()));clearInterval(tickT);tickT=setInterval(onTick,500)}
-function leaveRoom(){if(roomRef){roomRef.off();if(G&&G.uid)roomRef.child('players/'+G.uid+'/on').set(false);roomRef=null}clearInterval(tickT);room=null}
+function leaveRoom(){if(presence){presence.conn.off('value',presence.onConn);presence=null}if(roomRef){roomRef.off();if(G&&G.uid)roomRef.child('players/'+G.uid+'/on').set(false);roomRef=null}clearInterval(tickT);room=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&presence&&roomRef)presence.me.child('on').set(true)});
 function timeLeft(){if(!room||!room.timer||!room.start||!FB_NOW)return null;return Math.max(0,Math.ceil((room.start+room.timer*1000-FB_NOW())/1000))}
 function onRoom(v){if(!v){leaveRoom();return goMode('multi')}room=v;
   const ps=Object.entries(v.players||{}).map(([id,p])=>({id,...p})).sort((a,b)=>(a.j||0)-(b.j||0));
@@ -1344,11 +1348,12 @@ function onTick(){if(G.mode!=='online'||!room)return;
     if(left===0){if(G.phase==='aim'&&pin)lockIn();if(G.isHost)roomRef.update({state:'reveal'})}}}
 function lobbySheet(){if(!room)return;const link=SITE+'#join-'+G.code;
   $('#panel').innerHTML=`<h2>Game lobby</h2><p style="margin:0">Share this code with your friends:</p><div class="code">${esc(G.code)}</div>
-    <div class="row"><button class="btn" id="cpy">Copy invite link</button></div>
+    <div class="row">${navigator.share?'<button class="btn go" id="shr">Share invite</button>':''}<button class="btn" id="cpy">Copy invite link</button></div>
     <h3>Players (${G.players.filter(p=>p.on!==false).length}/8)</h3><ul class="plist">${G.players.filter(p=>p.on!==false).map(p=>`<li><i class="dot" style="background:${esc(p.color)};width:16px;height:16px"></i>${esc(p.name)}${p.id===G.uid?' (you)':''}${p.id===room.host?' 👑':''}</li>`).join('')}</ul>
     ${G.isHost?`<h3>Round timer</h3><div class="tabs">${[[0,'No timer'],[30,'30 sec'],[60,'60 sec']].map(([t,l])=>`<button data-tm="${t}" aria-selected="${room.timer===t}">${l}</button>`).join('')}</div>
       <div class="row"><button class="btn go" id="startG">Start game</button><button class="btn" id="leaveG">Leave</button></div>`
       :`<p style="font-weight:800">Round timer: ${room.timer?room.timer+' seconds':'none'}. Waiting for the host to start…</p><div class="row"><button class="btn" id="leaveG">Leave</button></div>`}`;
+  $('#shr')&&($('#shr').onclick=()=>navigator.share({title:'Pindrop',text:`Join my Pindrop game! Code ${G.code}`,url:link}).catch(()=>{}));
   $('#cpy').onclick=async e=>{try{await navigator.clipboard.writeText(`Join my Pindrop game! Code ${G.code}\n${link}`);e.target.textContent='Copied!'}catch(err){e.target.textContent=link}};
   document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>roomRef.update({timer:+b.dataset.tm}));
   $('#startG')&&($('#startG').onclick=()=>fb().then(({TS})=>roomRef.update({state:'play',round:0,start:TS,guesses:null})));
