@@ -1179,13 +1179,20 @@ const FB_CONFIG={apiKey:"AIzaSyDGlbznj8x-Emj2WukLN7Rr64crxBMJPeA",authDomain:"pi
 const FB_LIB='https://cdn.jsdelivr.net/npm/firebase@13.4.0/';
 let FB=null,FB_NOW=null;
 function fb(){if(FB)return FB;
-  const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)});
+  const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script load failed: '+src));document.head.append(s)});
   FB=(async()=>{if(!window.firebase){await load(FB_LIB+'firebase-app-compat.js');await Promise.all([load(FB_LIB+'firebase-auth-compat.js'),load(FB_LIB+'firebase-database-compat.js')])}
     if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
     const user=firebase.auth().currentUser||(await firebase.auth().signInAnonymously()).user;
     const db=firebase.database();let off=0;db.ref('.info/serverTimeOffset').on('value',s=>off=s.val()||0);
     FB_NOW=()=>Date.now()+off;return{db,uid:user.uid,now:FB_NOW,TS:firebase.database.ServerValue.TIMESTAMP}})();
   FB.catch(()=>{FB=null});return FB}
+/* turn a Firebase error into a plain hint (and the raw code, for troubleshooting) */
+function fbWhy(e){const c=(e&&(e.code||e.message))||String(e);
+  if(/operation-not-allowed|admin-restricted/.test(c))return'Anonymous sign-in is turned off in Firebase. ('+c+')';
+  if(/permission[_-]denied/i.test(c))return'The database rules are blocking it. ('+c+')';
+  if(/api-key|referer|blocked|requests-from/i.test(c))return'The API key is restricted. ('+c+')';
+  if(/network|load|script/i.test(c))return'Check your internet connection. ('+c+')';
+  return'('+c+')'}
 const PCOL=['#ff5b4a','#3fa7ff','#12b886','#e83e8c','#7c5cff','#ff9f1c','#00b8d9','#8d6e63'];
 const getName=()=>{try{return localStorage.getItem('pindrop:name')||''}catch(e){return''}};
 const setName=n=>{try{localStorage.setItem('pindrop:name',n)}catch(e){}};
@@ -1199,7 +1206,7 @@ async function postScore(){if(!['daily','unlimited','toll'].includes(G.mode)||G.
     if(mode==='unlimited')await db.ref(`lb/unl/${uid}`).transaction(v=>({name,games:((v&&v.games)||0)+1,total:((v&&v.total)||0)+score}));
     if(mode==='toll')await db.ref(`lb/toll/${uid}`).transaction(v=>({name,best:Math.max((v&&v.best)||0,len)}));
     const el=$('#lbrow');if(el)el.innerHTML=`<p style="font-weight:800;margin:0">🏆 Posted to the leaderboard as ${esc(name)}. <button class="linkbtn" id="seeLb">See the leaderboard</button></p>`,$('#seeLb').onclick=()=>showBoard(mode)}
-  catch(e){G.posted=false;const el=$('#lbrow');if(el)el.innerHTML='<p class="err">Couldn\'t reach the leaderboard. Check your connection and try again.</p>'}}
+  catch(e){G.posted=false;const el=$('#lbrow');if(el){el.innerHTML=`<p class="err" style="margin:0">Couldn't reach the leaderboard. ${esc(fbWhy(e))}</p><button class="btn" id="lbRetry" style="margin-top:8px">Try again</button>`;$('#lbRetry').onclick=()=>{el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting…</p>';postScore()}}}}
 function lbRow(){const el=$('#lbrow');if(!el)return;
   if(getName()){el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting to the leaderboard…</p>';postScore();return}
   el.innerHTML=`<p style="font-weight:800;margin:0 0 6px">🏆 Put your score on the leaderboard</p><div class="row" style="margin:0"><input class="namein" id="nm" maxlength="16" placeholder="Your nickname" style="flex:1;min-width:160px"><button class="btn go" id="nmok">Post</button></div>`;
@@ -1218,7 +1225,7 @@ async function showBoard(tab){if(tab)lbTab=tab;
     if(lbTab==='toll'){const v=(await db.ref('lb/toll').once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.best,txt:x.best+' guesses'})).sort((a,b)=>b.val-a.val);note='Longest Toll Road run.'}
     const body=`<p style="margin:0 0 8px;font-weight:700;color:var(--muted)">${esc(note)}</p>`+(rows.length?`<table><tbody>${rows.slice(0,50).map((r,i)=>`<tr class="${r.u===uid?'me':''}"><td style="width:42px;font-weight:800">${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td style="font-weight:800">${esc(r.name)}${r.u===uid?' (you)':''}</td><td class="n" style="font-weight:800">${esc(r.txt)}</td></tr>`).join('')}</tbody></table>`:'<p>No scores yet. Be the first!</p>');
     paint(body)}
-  catch(e){paint('<p class="err">Couldn\'t load the leaderboard. Check your connection.</p>')}}
+  catch(e){paint(`<p class="err">Couldn't load the leaderboard. ${esc(fbWhy(e))}</p>`)}}
 function nameSheet(after){const cur0=getName();
   $('#panel').innerHTML=`<h2>Your nickname</h2><p>Shown on leaderboards and in online games. Up to 16 characters.</p><input class="namein" id="nm" maxlength="16" value="${esc(cur0)}" placeholder="Nickname"><div class="row"><button class="btn go" id="nmok">Save</button><button class="btn" id="close">Cancel</button></div>`;
   $('#nm').focus();$('#close').onclick=closeSheet;
@@ -1297,8 +1304,8 @@ function onlineSheet(code){const draw=(msg)=>{$('#panel').innerHTML=`<h2>Online 
     ${msg?`<p class="err">${esc(msg)}</p>`:''}<div class="row"><button class="btn" id="close">Cancel</button></div>`;
     $('#close').onclick=closeSheet;
     const nameOk=()=>{const n=cleanName($('#nm').value);if(!n){$('#nm').focus();return false}setName(n);return true};
-    $('#create').onclick=async()=>{if(!nameOk())return;$('#create').disabled=true;$('#create').textContent='Creating…';try{await createRoom()}catch(e){draw('Couldn\'t create a game. Check your connection.')}};
-    $('#join').onclick=async()=>{if(!nameOk())return;const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return draw('Codes are 4 letters or numbers.');$('#join').disabled=true;try{const m=await joinRoom(c);if(m)draw(m)}catch(e){draw('Couldn\'t join. Check your connection.')}}};
+    $('#create').onclick=async()=>{if(!nameOk())return;$('#create').disabled=true;$('#create').textContent='Creating…';try{await createRoom()}catch(e){draw('Couldn\'t create a game. '+fbWhy(e))}};
+    $('#join').onclick=async()=>{if(!nameOk())return;const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return draw('Codes are 4 letters or numbers.');$('#join').disabled=true;try{const m=await joinRoom(c);if(m)draw(m)}catch(e){draw('Couldn\'t join. '+fbWhy(e))}}};
   draw();openSheet();fb().catch(()=>{})}
 async function createRoom(){const{db,uid,TS}=await fb();let code;
   for(let i=0;i<8;i++){code=Array.from({length:4},()=>CODECH[Math.floor(rnd()*CODECH.length)]).join('');
