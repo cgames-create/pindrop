@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pindrop</title>
-<meta name="claude:search" content="Pindrop is a daily geography guessing game: you get five cities from around the world and tap where each one is on a spinning 3D satellite globe floating in a starry sky with the Milky Way. Closer taps score more, later rounds count double or triple, and you get a colorful emoji score to share. It also has an unlimited mode and Toll Road, an endless survival mode where each guess costs more points. A start screen lets you pick single player or multiplayer: online games with a join code, or pass-and-play on one phone. Leaderboards rank the Daily, Unlimited averages and Toll Road runs. Similar to Wordle-style daily map games and GeoGuessr.">
+<meta name="claude:search" content="Pindrop is a daily geography guessing game: you get five cities from around the world and tap where each one is on a spinning 3D satellite globe floating in a starry sky with the Milky Way. Closer taps score more, later rounds count double or triple, and you get a colorful emoji score to share. It also has an unlimited mode and Toll Road, an endless survival mode where each guess costs more points. A start screen lets you pick single player or multiplayer: online games with a join code, or pass-and-play on one phone. Leaderboards rank the Daily, Unlimited averages and Toll Road runs. Easy mode draws country borders and Hard mode hides the country name. Similar to Wordle-style daily map games and GeoGuessr.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
@@ -107,6 +107,8 @@ nav .sm{display:none}
 .seg{display:inline-flex;background:var(--bg);border:2px solid var(--ink);border-radius:999px;padding:3px;margin-bottom:14px}
 .seg button{border:0;background:none;border-radius:999px;min-height:40px;padding:0 16px;font-weight:800}
 .seg button[aria-selected=true]{background:var(--ink);color:var(--card)}
+.diffrow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-weight:800}.diffrow small{flex-basis:100%;color:var(--muted);font-weight:700}
+#diff button[data-d=easy][aria-selected=true]{background:#12b886;color:#fff}#diff button[data-d=hard][aria-selected=true]{background:#e83e8c;color:#fff}
 .homelinks{margin:12px 0 0}.linkbtn{border:0;background:none;font-weight:800;text-decoration:underline;min-height:40px}
 .cover{position:absolute;inset:0;display:none;place-items:center;z-index:4;background:var(--pc,#7c5cff);text-align:center;padding:20px}
 .cover.show{display:grid}.cover h2{font-size:clamp(34px,7vw,56px);color:#fff;text-shadow:0 3px 0 #13232b}.cover p{color:#fff;font-weight:800;margin:8px 0 18px}
@@ -156,6 +158,7 @@ tr.me td{background:light-dark(#fff3c4,#3a3460)}
       <p class="sub">Tap the globe to find each place. Closer pins score more.</p>
       <div class="seg" id="who" role="tablist"><button role="tab" data-w="solo">Single player</button><button role="tab" data-w="multi">Multiplayer</button></div>
       <div class="modes" id="modes" role="radiogroup" aria-label="Game mode"></div>
+      <div class="diffrow"><span>Difficulty</span><div class="seg" id="diff" style="margin:0"></div><small id="diffNote"></small></div>
       <button class="btn go startbtn" id="go">Start</button>
       <p class="homelinks"><button class="linkbtn" id="homeLb">🏆 Leaderboards</button></p>
     </div>
@@ -219,50 +222,50 @@ San Francisco|USA|37.77|-122.42|NA|2
 Miami|USA|25.76|-80.19|NA|2
 Vancouver|Canada|49.28|-123.12|NA|2
 Montreal|Canada|45.50|-73.57|NA|2
-Havana|Cuba|23.11|-82.37|NA|2
+Havana|Cuba|23.11|-82.37|NA|1|2
 Seattle|USA|47.61|-122.33|NA|2
-Washington, D.C.|USA|38.91|-77.04|NA|2
+Washington, D.C.|USA|38.91|-77.04|NA|1|2
 Denver|USA|39.74|-104.99|NA|3
 Anchorage|USA|61.22|-149.90|NA|3
-Guatemala City|Guatemala|14.63|-90.51|NA|3
-Panama City|Panama|8.98|-79.52|NA|3
-Kingston|Jamaica|17.97|-76.79|NA|3
+Guatemala City|Guatemala|14.63|-90.51|NA|2|3
+Panama City|Panama|8.98|-79.52|NA|2|3
+Kingston|Jamaica|17.97|-76.79|NA|2|3
 New Orleans|USA|29.95|-90.07|NA|3
 Quebec City|Canada|46.81|-71.21|NA|3
 Winnipeg|Canada|49.90|-97.14|NA|4
-Santo Domingo|Dominican Republic|18.49|-69.93|NA|4
-San José|Costa Rica|9.93|-84.09|NA|4
-Tegucigalpa|Honduras|14.07|-87.19|NA|4
-Managua|Nicaragua|12.11|-86.24|NA|4
-San Salvador|El Salvador|13.69|-89.22|NA|4
-Port-au-Prince|Haiti|18.54|-72.34|NA|4
-Nassau|Bahamas|25.05|-77.35|NA|4
-Nuuk|Greenland (Denmark)|64.18|-51.72|NA|4
-Belmopan|Belize|17.25|-88.77|NA|5
-Bridgetown|Barbados|13.10|-59.61|NA|5
+Santo Domingo|Dominican Republic|18.49|-69.93|NA|2|4
+San José|Costa Rica|9.93|-84.09|NA|2|4
+Tegucigalpa|Honduras|14.07|-87.19|NA|2|4
+Managua|Nicaragua|12.11|-86.24|NA|2|4
+San Salvador|El Salvador|13.69|-89.22|NA|2|4
+Port-au-Prince|Haiti|18.54|-72.34|NA|2|4
+Nassau|Bahamas|25.05|-77.35|NA|2|4
+Nuuk|Greenland (Denmark)|64.18|-51.72|NA|2|4
+Belmopan|Belize|17.25|-88.77|NA|2|5
+Bridgetown|Barbados|13.10|-59.61|NA|2|5
 Iqaluit|Canada|63.75|-68.52|NA|5
-Basseterre|Saint Kitts and Nevis|17.30|-62.72|NA|5
-Hamilton|Bermuda (UK)|32.29|-64.78|NA|5
+Basseterre|Saint Kitts and Nevis|17.30|-62.72|NA|2|5
+Hamilton|Bermuda (UK)|32.29|-64.78|NA|2|5
 Rio de Janeiro|Brazil|-22.91|-43.17|SA|1
 Buenos Aires|Argentina|-34.60|-58.38|SA|1
 São Paulo|Brazil|-23.55|-46.63|SA|1
 Lima|Peru|-12.05|-77.04|SA|1
-Santiago|Chile|-33.45|-70.67|SA|2
-Bogotá|Colombia|4.71|-74.07|SA|2
-Caracas|Venezuela|10.48|-66.90|SA|2
+Santiago|Chile|-33.45|-70.67|SA|1|2
+Bogotá|Colombia|4.71|-74.07|SA|1|2
+Caracas|Venezuela|10.48|-66.90|SA|1|2
 Quito|Ecuador|-0.18|-78.47|SA|2
-Montevideo|Uruguay|-34.90|-56.16|SA|3
+Montevideo|Uruguay|-34.90|-56.16|SA|2|3
 La Paz|Bolivia|-16.50|-68.15|SA|3
 Cusco|Peru|-13.53|-71.97|SA|3
 Medellín|Colombia|6.24|-75.58|SA|3
 Manaus|Brazil|-3.12|-60.02|SA|3
-Asunción|Paraguay|-25.26|-57.58|SA|4
-Georgetown|Guyana|6.80|-58.16|SA|4
-Paramaribo|Suriname|5.85|-55.20|SA|4
+Asunción|Paraguay|-25.26|-57.58|SA|2|4
+Georgetown|Guyana|6.80|-58.16|SA|2|4
+Paramaribo|Suriname|5.85|-55.20|SA|2|4
 Ushuaia|Argentina|-54.80|-68.30|SA|4
 Recife|Brazil|-8.05|-34.88|SA|4
-Stanley|Falkland Islands (UK)|-51.70|-57.85|SA|5
-Sucre|Bolivia|-19.05|-65.26|SA|5
+Stanley|Falkland Islands (UK)|-51.70|-57.85|SA|2|5
+Sucre|Bolivia|-19.05|-65.26|SA|2|5
 Iquitos|Peru|-3.75|-73.25|SA|5
 Punta Arenas|Chile|-53.16|-70.91|SA|5
 Hanga Roa (Easter Island)|Chile|-27.15|-109.43|SA|5
@@ -273,30 +276,30 @@ Berlin|Germany|52.52|13.40|EU|1
 Madrid|Spain|40.42|-3.70|EU|1
 Moscow|Russia|55.76|37.62|EU|1
 Athens|Greece|37.98|23.73|EU|2
-Amsterdam|Netherlands|52.37|4.90|EU|2
+Amsterdam|Netherlands|52.37|4.90|EU|1|2
 Istanbul|Türkiye|41.01|28.98|EU|2
 Barcelona|Spain|41.39|2.17|EU|2
 Vienna|Austria|48.21|16.37|EU|2
 Stockholm|Sweden|59.33|18.07|EU|2
 Dublin|Ireland|53.35|-6.26|EU|2
 Lisbon|Portugal|38.72|-9.14|EU|2
-Prague|Czechia|50.08|14.44|EU|3
-Budapest|Hungary|47.50|19.04|EU|3
-Warsaw|Poland|52.23|21.01|EU|3
-Oslo|Norway|59.91|10.75|EU|3
+Prague|Czechia|50.08|14.44|EU|2|3
+Budapest|Hungary|47.50|19.04|EU|2|3
+Warsaw|Poland|52.23|21.01|EU|2|3
+Oslo|Norway|59.91|10.75|EU|2|3
 Edinburgh|United Kingdom|55.95|-3.19|EU|3
-Reykjavík|Iceland|64.15|-21.94|EU|3
-Helsinki|Finland|60.17|24.94|EU|3
-Kyiv|Ukraine|50.45|30.52|EU|3
-Tallinn|Estonia|59.44|24.75|EU|4
-Bucharest|Romania|44.43|26.10|EU|4
-Sofia|Bulgaria|42.70|23.32|EU|4
-Belgrade|Serbia|44.79|20.45|EU|4
-Valletta|Malta|35.90|14.51|EU|4
-Tórshavn|Faroe Islands (Denmark)|62.01|-6.77|EU|4
-Vaduz|Liechtenstein|47.14|9.52|EU|5
-Chișinău|Moldova|47.01|28.86|EU|5
-Andorra la Vella|Andorra|42.51|1.52|EU|5
+Reykjavík|Iceland|64.15|-21.94|EU|2|3
+Helsinki|Finland|60.17|24.94|EU|2|3
+Kyiv|Ukraine|50.45|30.52|EU|2|3
+Tallinn|Estonia|59.44|24.75|EU|2|4
+Bucharest|Romania|44.43|26.10|EU|2|4
+Sofia|Bulgaria|42.70|23.32|EU|2|4
+Belgrade|Serbia|44.79|20.45|EU|2|4
+Valletta|Malta|35.90|14.51|EU|2|4
+Tórshavn|Faroe Islands (Denmark)|62.01|-6.77|EU|2|4
+Vaduz|Liechtenstein|47.14|9.52|EU|2|5
+Chișinău|Moldova|47.01|28.86|EU|2|5
+Andorra la Vella|Andorra|42.51|1.52|EU|2|5
 Tromsø|Norway|69.65|18.96|EU|5
 Ponta Delgada (Azores)|Portugal|37.74|-25.67|EU|5
 Cairo|Egypt|30.04|31.24|AF|1
@@ -308,59 +311,59 @@ Johannesburg|South Africa|-26.20|28.05|AF|2
 Casablanca|Morocco|33.57|-7.59|AF|2
 Addis Ababa|Ethiopia|9.03|38.74|AF|2
 Accra|Ghana|5.60|-0.19|AF|2
-Dakar|Senegal|14.72|-17.47|AF|3
-Kinshasa|DR Congo|-4.44|15.27|AF|3
-Tunis|Tunisia|36.81|10.18|AF|3
-Dar es Salaam|Tanzania|-6.79|39.21|AF|3
-Khartoum|Sudan|15.50|32.56|AF|3
-Luanda|Angola|-8.84|13.23|AF|3
-Antananarivo|Madagascar|-18.88|47.51|AF|4
-Bamako|Mali|12.64|-8.00|AF|4
-Kampala|Uganda|0.35|32.58|AF|4
-Lusaka|Zambia|-15.39|28.32|AF|4
-Windhoek|Namibia|-22.56|17.08|AF|4
+Dakar|Senegal|14.72|-17.47|AF|2|3
+Kinshasa|DR Congo|-4.44|15.27|AF|2|3
+Tunis|Tunisia|36.81|10.18|AF|2|3
+Dar es Salaam|Tanzania|-6.79|39.21|AF|2|3
+Khartoum|Sudan|15.50|32.56|AF|2|3
+Luanda|Angola|-8.84|13.23|AF|2|3
+Antananarivo|Madagascar|-18.88|47.51|AF|2|4
+Bamako|Mali|12.64|-8.00|AF|2|4
+Kampala|Uganda|0.35|32.58|AF|2|4
+Lusaka|Zambia|-15.39|28.32|AF|2|4
+Windhoek|Namibia|-22.56|17.08|AF|2|4
 Timbuktu|Mali|16.77|-3.01|AF|4
-Maputo|Mozambique|-25.97|32.57|AF|4
-Ouagadougou|Burkina Faso|12.37|-1.52|AF|5
-Nouakchott|Mauritania|18.08|-15.98|AF|5
-Praia|Cape Verde|14.93|-23.51|AF|5
-Victoria|Seychelles|-4.62|55.45|AF|5
-Port Louis|Mauritius|-20.16|57.50|AF|5
-N'Djamena|Chad|12.13|15.06|AF|5
-Djibouti|Djibouti|11.59|43.15|AF|5
+Maputo|Mozambique|-25.97|32.57|AF|2|4
+Ouagadougou|Burkina Faso|12.37|-1.52|AF|2|5
+Nouakchott|Mauritania|18.08|-15.98|AF|2|5
+Praia|Cape Verde|14.93|-23.51|AF|2|5
+Victoria|Seychelles|-4.62|55.45|AF|2|5
+Port Louis|Mauritius|-20.16|57.50|AF|2|5
+N'Djamena|Chad|12.13|15.06|AF|2|5
+Djibouti|Djibouti|11.59|43.15|AF|2|5
 Tokyo|Japan|35.68|139.69|AS|1
 Beijing|China|39.90|116.40|AS|1
 Mumbai|India|19.08|72.88|AS|1
 Dubai|United Arab Emirates|25.20|55.27|AS|1
 Bangkok|Thailand|13.76|100.50|AS|1
 Singapore|Singapore|1.35|103.82|AS|1
-Seoul|South Korea|37.57|126.98|AS|2
+Seoul|South Korea|37.57|126.98|AS|1|2
 Shanghai|China|31.23|121.47|AS|2
 Hong Kong|China|22.32|114.17|AS|2
-Delhi|India|28.61|77.21|AS|2
-Jakarta|Indonesia|-6.21|106.85|AS|2
-Manila|Philippines|14.60|120.98|AS|2
-Kathmandu|Nepal|27.72|85.32|AS|3
-Hanoi|Vietnam|21.03|105.85|AS|3
-Tehran|Iran|35.69|51.39|AS|3
-Karachi|Pakistan|24.86|67.01|AS|3
-Kuala Lumpur|Malaysia|3.14|101.69|AS|3
-Riyadh|Saudi Arabia|24.71|46.68|AS|3
-Taipei|Taiwan|25.03|121.57|AS|3
-Ulaanbaatar|Mongolia|47.89|106.91|AS|4
-Tashkent|Uzbekistan|41.30|69.24|AS|4
-Colombo|Sri Lanka|6.93|79.86|AS|4
-Yangon|Myanmar|16.84|96.17|AS|4
-Almaty|Kazakhstan|43.24|76.89|AS|4
-Thimphu|Bhutan|27.47|89.64|AS|4
+Delhi|India|28.61|77.21|AS|1|2
+Jakarta|Indonesia|-6.21|106.85|AS|1|2
+Manila|Philippines|14.60|120.98|AS|1|2
+Kathmandu|Nepal|27.72|85.32|AS|2|3
+Hanoi|Vietnam|21.03|105.85|AS|1|3
+Tehran|Iran|35.69|51.39|AS|2|3
+Karachi|Pakistan|24.86|67.01|AS|2|3
+Kuala Lumpur|Malaysia|3.14|101.69|AS|1|3
+Riyadh|Saudi Arabia|24.71|46.68|AS|2|3
+Taipei|Taiwan|25.03|121.57|AS|2|3
+Ulaanbaatar|Mongolia|47.89|106.91|AS|2|4
+Tashkent|Uzbekistan|41.30|69.24|AS|2|4
+Colombo|Sri Lanka|6.93|79.86|AS|2|4
+Yangon|Myanmar|16.84|96.17|AS|2|4
+Almaty|Kazakhstan|43.24|76.89|AS|2|4
+Thimphu|Bhutan|27.47|89.64|AS|2|4
 Vladivostok|Russia|43.12|131.89|AS|4
-Malé|Maldives|4.18|73.51|AS|5
-Bishkek|Kyrgyzstan|42.87|74.59|AS|5
-Dushanbe|Tajikistan|38.56|68.79|AS|5
-Ashgabat|Turkmenistan|37.96|58.33|AS|5
-Dili|Timor-Leste|-8.56|125.57|AS|5
-Vientiane|Laos|17.97|102.63|AS|5
-Bandar Seri Begawan|Brunei|4.90|114.94|AS|5
+Malé|Maldives|4.18|73.51|AS|2|5
+Bishkek|Kyrgyzstan|42.87|74.59|AS|2|5
+Dushanbe|Tajikistan|38.56|68.79|AS|2|5
+Ashgabat|Turkmenistan|37.96|58.33|AS|2|5
+Dili|Timor-Leste|-8.56|125.57|AS|2|5
+Vientiane|Laos|17.97|102.63|AS|2|5
+Bandar Seri Begawan|Brunei|4.90|114.94|AS|2|5
 Sydney|Australia|-33.87|151.21|OC|1
 Melbourne|Australia|-37.81|144.96|OC|1
 Auckland|New Zealand|-36.85|174.76|OC|1
@@ -373,132 +376,132 @@ Christchurch|New Zealand|-43.53|172.64|OC|3
 Darwin|Australia|-12.46|130.84|OC|3
 Hobart|Australia|-42.88|147.33|OC|3
 Honolulu|USA (Hawaii)|21.31|-157.86|OC|3
-Suva|Fiji|-18.14|178.44|OC|4
-Port Moresby|Papua New Guinea|-9.44|147.18|OC|4
-Nouméa|New Caledonia (France)|-22.28|166.46|OC|4
+Suva|Fiji|-18.14|178.44|OC|2|4
+Port Moresby|Papua New Guinea|-9.44|147.18|OC|2|4
+Nouméa|New Caledonia (France)|-22.28|166.46|OC|2|4
 Alice Springs|Australia|-23.70|133.88|OC|4
-Papeete|French Polynesia (France)|-17.54|-149.57|OC|4
-Apia|Samoa|-13.83|-171.76|OC|5
-Nukuʻalofa|Tonga|-21.14|-175.20|OC|5
-Funafuti|Tuvalu|-8.52|179.20|OC|5
-Tarawa|Kiribati|1.33|172.98|OC|5
-Majuro|Marshall Islands|7.09|171.38|OC|5
-Port Vila|Vanuatu|-17.73|168.32|OC|5
-Honiara|Solomon Islands|-9.43|159.95|OC|5
-Palikir|Micronesia|6.92|158.16|OC|5
-Koror|Palau|7.34|134.48|OC|5
-Dhaka|Bangladesh|23.71|90.41|AS|2
-Baghdad|Iraq|33.34|44.40|AS|2
-Ankara|Türkiye|39.92|32.85|AS|3
-Pyongyang|North Korea|39.03|125.75|AS|3
-Kabul|Afghanistan|34.53|69.17|AS|3
-Mogadishu|Somalia|2.04|45.34|AF|3
-Brasília|Brazil|-15.78|-47.93|SA|3
-Algiers|Algeria|36.73|3.09|AF|3
-Sanaa|Yemen|15.35|44.21|AS|3
-Beirut|Lebanon|33.89|35.50|AS|3
-Conakry|Guinea|9.54|-13.68|AF|3
-Minsk|Belarus|53.90|27.57|EU|3
-Rabat|Morocco|34.01|-6.83|AF|3
-Pretoria|South Africa|-25.74|28.19|AF|3
-Phnom Penh|Cambodia|11.56|104.92|AS|3
-Damascus|Syria|33.51|36.29|AS|3
-Harare|Zimbabwe|-17.83|31.05|AF|3
-Yaoundé|Cameroon|3.87|11.52|AF|3
-Amman|Jordan|31.96|35.95|AS|3
-Copenhagen|Denmark|55.68|12.57|EU|3
-Tripoli|Libya|32.89|13.19|AF|3
-Baku|Azerbaijan|40.38|49.89|AS|3
-Yerevan|Armenia|40.18|44.51|AS|3
-Tbilisi|Georgia|41.69|44.83|AS|3
-Brussels|Belgium|50.85|4.35|EU|3
-Monrovia|Liberia|6.30|-10.80|AF|4
-Nay Pyi Taw|Myanmar|19.75|96.13|AS|4
-Ottawa|Canada|45.41|-75.70|NA|4
-Freetown|Sierra Leone|8.49|-13.24|AF|4
-Muscat|Oman|23.58|58.41|AS|4
-Niamey|Niger|13.51|2.11|AF|4
-Lomé|Togo|6.13|1.22|AF|4
-Kigali|Rwanda|-1.95|30.06|AF|4
-Riga|Latvia|56.95|24.11|EU|4
-Zagreb|Croatia|45.81|15.98|EU|4
-Sarajevo|Bosnia and Herzegovina|43.85|18.36|EU|4
-Lilongwe|Malawi|-13.97|33.79|AF|4
-Abu Dhabi|United Arab Emirates|24.45|54.40|AS|4
-Islamabad|Pakistan|33.72|73.04|AS|4
-Abuja|Nigeria|9.06|7.50|AF|4
-Libreville|Gabon|0.39|9.45|AF|4
-Asmara|Eritrea|15.34|38.93|AF|4
-Pristina|Kosovo|42.67|21.17|EU|4
-Bangui|Central African Republic|4.36|18.55|AF|4
-Vilnius|Lithuania|54.69|25.28|EU|4
-Macau|Macao (China)|22.20|113.55|AS|4
-Skopje|North Macedonia|42.00|21.43|EU|4
-Juba|South Sudan|4.85|31.58|AF|4
-Bratislava|Slovakia|48.15|17.11|EU|4
-San Juan|Puerto Rico (USA)|18.47|-66.11|NA|4
-Bissau|Guinea-Bissau|11.86|-15.60|AF|4
-Tirana|Albania|41.33|19.82|EU|4
-Canberra|Australia|-35.28|149.13|OC|4
-Nur-Sultan|Kazakhstan|51.18|71.45|AS|4
-Doha|Qatar|25.29|51.53|AS|4
-Ljubljana|Slovenia|46.05|14.51|EU|4
-Porto-Novo|Benin|6.50|2.60|AF|4
-Gaborone|Botswana|-24.65|25.91|AF|4
-Nicosia|Cyprus|35.18|33.36|EU|4
-Yamoussoukro|Côte d'Ivoire|6.82|-5.28|AF|5
-Dodoma|Tanzania|-6.17|35.74|AF|5
-Malabo|Equatorial Guinea|3.76|8.78|AF|5
-Manama|Bahrain|26.23|50.59|AS|5
-Saint-Denis|Reunion (France)|-20.88|55.45|AF|5
-Podgorica|Montenegro|42.44|19.26|EU|5
-Willemstad|Curacao (Netherlands)|12.11|-68.93|NA|5
-Bern|Switzerland|46.95|7.45|EU|5
-Maseru|Lesotho|-29.32|27.48|AF|5
-Fort-de-France|Martinique (France)|14.60|-61.07|NA|5
-Luxembourg|Luxembourg|49.61|6.13|EU|5
-Mbabane|Eswatini|-26.32|31.13|AF|5
-Cayenne|French Guiana (France)|4.93|-52.33|SA|5
-Kuwait City|Kuwait|29.37|47.98|AS|5
-Mamoudzou|Mayotte (France)|-12.78|45.23|AF|5
-São Tomé|Sao Tome and Principe|0.34|6.73|AF|5
-Port of Spain|Trinidad and Tobago|10.67|-61.52|NA|5
-Saipan|Northern Mariana Islands (USA)|15.21|145.75|OC|5
-Moroni|Comoros|-11.70|43.26|AF|5
-Gitega|Burundi|-3.43|29.92|AF|5
-Banjul|Gambia|13.45|-16.58|AF|5
-Monaco|Monaco|43.73|7.42|EU|5
-Oranjestad|Aruba (Netherlands)|12.52|-70.03|NA|5
-George Town|Cayman Islands (UK)|19.29|-81.37|NA|5
-Saint Helier|Jersey (UK)|49.19|-2.10|EU|5
-Gibraltar|Gibraltar|36.14|-5.35|EU|5
-Douglas|Isle of Man (UK)|54.15|-4.48|EU|5
-Kingstown|Saint Vincent and the Grenadines|13.16|-61.23|NA|5
-Saint John’s|Antigua and Barbuda|17.12|-61.84|NA|5
-Castries|Saint Lucia|14.00|-61.01|NA|5
-Charlotte Amalie|U.S. Virgin Islands (USA)|18.34|-64.93|NA|5
-Roseau|Dominica|15.30|-61.39|NA|5
-Avarua|Cook Islands (New Zealand)|-21.21|-159.78|OC|5
-Pago Pago|American Samoa (USA)|-14.28|-170.70|OC|5
-Basse-Terre|Guadeloupe (France)|16.00|-61.73|NA|5
-Mariehamn|Aland (Finland)|60.10|19.93|EU|5
-Saint George's|Grenada|12.05|-61.75|NA|5
-Saint-Pierre|Saint Pierre and Miquelon (France)|46.78|-56.18|NA|5
-Gustavia|Saint Barthelemy (France)|17.90|-62.85|NA|5
-San Marino|San Marino|43.94|12.45|EU|5
-Cockburn Town|Turks and Caicos Islands (UK)|21.46|-71.14|NA|5
-Kralendijk|Bonaire (Netherlands)|12.15|-68.27|NA|5
-Longyearbyen|Svalbard and Jan Mayen (Norway)|78.22|15.65|EU|5
-Mata-Utu|Wallis and Futuna (France)|-13.28|-176.17|OC|5
-Yaren|Nauru|-0.55|166.93|OC|5
-Hagåtña|Guam (USA)|13.48|144.75|OC|5
-Kingston|Norfolk Island (Australia)|-29.05|167.97|OC|5
-Jamestown|Saint Helena (UK)|-15.94|-5.72|AF|5
-Alofi|Niue (New Zealand)|-19.05|-169.92|OC|5
-Flying Fish Cove|Christmas Island (Australia)|-10.42|105.68|AS|5
-West Island|Cocos (Keeling) Islands (Australia)|-12.16|96.82|AS|5
-Adamstown|Pitcairn Islands (UK)|-25.07|-130.10|OC|5
-Plymouth|Montserrat (UK)|16.71|-62.21|NA|5
+Papeete|French Polynesia (France)|-17.54|-149.57|OC|2|4
+Apia|Samoa|-13.83|-171.76|OC|2|5
+Nukuʻalofa|Tonga|-21.14|-175.20|OC|2|5
+Funafuti|Tuvalu|-8.52|179.20|OC|2|5
+Tarawa|Kiribati|1.33|172.98|OC|2|5
+Majuro|Marshall Islands|7.09|171.38|OC|2|5
+Port Vila|Vanuatu|-17.73|168.32|OC|2|5
+Honiara|Solomon Islands|-9.43|159.95|OC|2|5
+Palikir|Micronesia|6.92|158.16|OC|2|5
+Koror|Palau|7.34|134.48|OC|2|5
+Dhaka|Bangladesh|23.71|90.41|AS|1|2
+Baghdad|Iraq|33.34|44.40|AS|1|2
+Ankara|Türkiye|39.92|32.85|AS|1|3
+Pyongyang|North Korea|39.03|125.75|AS|2|3
+Kabul|Afghanistan|34.53|69.17|AS|2|3
+Mogadishu|Somalia|2.04|45.34|AF|2|3
+Brasília|Brazil|-15.78|-47.93|SA|1|3
+Algiers|Algeria|36.73|3.09|AF|2|3
+Sanaa|Yemen|15.35|44.21|AS|2|3
+Beirut|Lebanon|33.89|35.50|AS|2|3
+Conakry|Guinea|9.54|-13.68|AF|2|3
+Minsk|Belarus|53.90|27.57|EU|2|3
+Rabat|Morocco|34.01|-6.83|AF|1|3
+Pretoria|South Africa|-25.74|28.19|AF|1|3
+Phnom Penh|Cambodia|11.56|104.92|AS|2|3
+Damascus|Syria|33.51|36.29|AS|2|3
+Harare|Zimbabwe|-17.83|31.05|AF|2|3
+Yaoundé|Cameroon|3.87|11.52|AF|2|3
+Amman|Jordan|31.96|35.95|AS|2|3
+Copenhagen|Denmark|55.68|12.57|EU|2|3
+Tripoli|Libya|32.89|13.19|AF|2|3
+Baku|Azerbaijan|40.38|49.89|AS|2|3
+Yerevan|Armenia|40.18|44.51|AS|2|3
+Tbilisi|Georgia|41.69|44.83|AS|2|3
+Brussels|Belgium|50.85|4.35|EU|2|3
+Monrovia|Liberia|6.30|-10.80|AF|2|4
+Nay Pyi Taw|Myanmar|19.75|96.13|AS|1|4
+Ottawa|Canada|45.41|-75.70|NA|1|4
+Freetown|Sierra Leone|8.49|-13.24|AF|2|4
+Muscat|Oman|23.58|58.41|AS|2|4
+Niamey|Niger|13.51|2.11|AF|2|4
+Lomé|Togo|6.13|1.22|AF|2|4
+Kigali|Rwanda|-1.95|30.06|AF|2|4
+Riga|Latvia|56.95|24.11|EU|2|4
+Zagreb|Croatia|45.81|15.98|EU|2|4
+Sarajevo|Bosnia and Herzegovina|43.85|18.36|EU|2|4
+Lilongwe|Malawi|-13.97|33.79|AF|2|4
+Abu Dhabi|United Arab Emirates|24.45|54.40|AS|2|4
+Islamabad|Pakistan|33.72|73.04|AS|1|4
+Abuja|Nigeria|9.06|7.50|AF|1|4
+Libreville|Gabon|0.39|9.45|AF|2|4
+Asmara|Eritrea|15.34|38.93|AF|2|4
+Pristina|Kosovo|42.67|21.17|EU|2|4
+Bangui|Central African Republic|4.36|18.55|AF|2|4
+Vilnius|Lithuania|54.69|25.28|EU|2|4
+Macau|Macao (China)|22.20|113.55|AS|2|4
+Skopje|North Macedonia|42.00|21.43|EU|2|4
+Juba|South Sudan|4.85|31.58|AF|2|4
+Bratislava|Slovakia|48.15|17.11|EU|2|4
+San Juan|Puerto Rico (USA)|18.47|-66.11|NA|2|4
+Bissau|Guinea-Bissau|11.86|-15.60|AF|2|4
+Tirana|Albania|41.33|19.82|EU|2|4
+Canberra|Australia|-35.28|149.13|OC|1|4
+Nur-Sultan|Kazakhstan|51.18|71.45|AS|1|4
+Doha|Qatar|25.29|51.53|AS|2|4
+Ljubljana|Slovenia|46.05|14.51|EU|2|4
+Porto-Novo|Benin|6.50|2.60|AF|2|4
+Gaborone|Botswana|-24.65|25.91|AF|2|4
+Nicosia|Cyprus|35.18|33.36|EU|2|4
+Yamoussoukro|Côte d'Ivoire|6.82|-5.28|AF|2|5
+Dodoma|Tanzania|-6.17|35.74|AF|1|5
+Malabo|Equatorial Guinea|3.76|8.78|AF|2|5
+Manama|Bahrain|26.23|50.59|AS|2|5
+Saint-Denis|Reunion (France)|-20.88|55.45|AF|2|5
+Podgorica|Montenegro|42.44|19.26|EU|2|5
+Willemstad|Curacao (Netherlands)|12.11|-68.93|NA|2|5
+Bern|Switzerland|46.95|7.45|EU|2|5
+Maseru|Lesotho|-29.32|27.48|AF|2|5
+Fort-de-France|Martinique (France)|14.60|-61.07|NA|2|5
+Luxembourg|Luxembourg|49.61|6.13|EU|2|5
+Mbabane|Eswatini|-26.32|31.13|AF|2|5
+Cayenne|French Guiana (France)|4.93|-52.33|SA|2|5
+Kuwait City|Kuwait|29.37|47.98|AS|2|5
+Mamoudzou|Mayotte (France)|-12.78|45.23|AF|2|5
+São Tomé|Sao Tome and Principe|0.34|6.73|AF|2|5
+Port of Spain|Trinidad and Tobago|10.67|-61.52|NA|2|5
+Saipan|Northern Mariana Islands (USA)|15.21|145.75|OC|2|5
+Moroni|Comoros|-11.70|43.26|AF|2|5
+Gitega|Burundi|-3.43|29.92|AF|2|5
+Banjul|Gambia|13.45|-16.58|AF|2|5
+Monaco|Monaco|43.73|7.42|EU|2|5
+Oranjestad|Aruba (Netherlands)|12.52|-70.03|NA|2|5
+George Town|Cayman Islands (UK)|19.29|-81.37|NA|2|5
+Saint Helier|Jersey (UK)|49.19|-2.10|EU|2|5
+Gibraltar|Gibraltar|36.14|-5.35|EU|2|5
+Douglas|Isle of Man (UK)|54.15|-4.48|EU|2|5
+Kingstown|Saint Vincent and the Grenadines|13.16|-61.23|NA|2|5
+Saint John’s|Antigua and Barbuda|17.12|-61.84|NA|2|5
+Castries|Saint Lucia|14.00|-61.01|NA|2|5
+Charlotte Amalie|U.S. Virgin Islands (USA)|18.34|-64.93|NA|2|5
+Roseau|Dominica|15.30|-61.39|NA|2|5
+Avarua|Cook Islands (New Zealand)|-21.21|-159.78|OC|2|5
+Pago Pago|American Samoa (USA)|-14.28|-170.70|OC|2|5
+Basse-Terre|Guadeloupe (France)|16.00|-61.73|NA|2|5
+Mariehamn|Aland (Finland)|60.10|19.93|EU|2|5
+Saint George's|Grenada|12.05|-61.75|NA|2|5
+Saint-Pierre|Saint Pierre and Miquelon (France)|46.78|-56.18|NA|2|5
+Gustavia|Saint Barthelemy (France)|17.90|-62.85|NA|2|5
+San Marino|San Marino|43.94|12.45|EU|2|5
+Cockburn Town|Turks and Caicos Islands (UK)|21.46|-71.14|NA|2|5
+Kralendijk|Bonaire (Netherlands)|12.15|-68.27|NA|2|5
+Longyearbyen|Svalbard and Jan Mayen (Norway)|78.22|15.65|EU|2|5
+Mata-Utu|Wallis and Futuna (France)|-13.28|-176.17|OC|2|5
+Yaren|Nauru|-0.55|166.93|OC|2|5
+Hagåtña|Guam (USA)|13.48|144.75|OC|2|5
+Kingston|Norfolk Island (Australia)|-29.05|167.97|OC|2|5
+Jamestown|Saint Helena (UK)|-15.94|-5.72|AF|2|5
+Alofi|Niue (New Zealand)|-19.05|-169.92|OC|2|5
+Flying Fish Cove|Christmas Island (Australia)|-10.42|105.68|AS|2|5
+West Island|Cocos (Keeling) Islands (Australia)|-12.16|96.82|AS|2|5
+Adamstown|Pitcairn Islands (UK)|-25.07|-130.10|OC|2|5
+Plymouth|Montserrat (UK)|16.71|-62.21|NA|2|5
 Tianjin|China|39.14|117.18|AS|2
 Guangzhou|China|23.12|113.25|AS|2
 Wuhan|China|30.58|114.27|AS|2
@@ -529,14 +532,14 @@ Alexandria|Egypt|31.20|29.92|AF|3
 Ahmedabad|India|23.03|72.59|AS|3
 Qingdao|China|36.06|120.38|AS|3
 Busan|South Korea|35.10|129.03|AS|3
-Abidjan|Côte d'Ivoire|5.35|-4.00|AF|3
+Abidjan|Côte d'Ivoire|5.35|-4.00|AF|2|3
 Kano|Nigeria|12.00|8.52|AF|3
 Hyderabad|India|17.38|78.46|AS|3
 Puyang|China|29.46|119.89|AS|3
 Ibadan|Nigeria|7.38|3.91|AF|3
 Xiamen|China|24.48|118.08|AS|3
 Ningbo|China|29.88|121.55|AS|3
-Ho Chi Minh City|Vietnam|10.82|106.63|AS|3
+Ho Chi Minh City|Vietnam|10.82|106.63|AS|2|3
 Shiyan|China|32.65|110.78|AS|3
 Taiyuan|China|37.87|112.56|AS|3
 Tangshan|China|39.63|118.18|AS|3
@@ -572,7 +575,7 @@ Nagpur|India|21.15|79.08|AS|3
 Maracaibo|Venezuela|10.67|-71.61|SA|3
 Nagoya|Japan|35.18|136.91|AS|3
 Dadonghai|China|18.22|109.51|AS|3
-Guayaquil|Ecuador|-2.20|-79.89|SA|4
+Guayaquil|Ecuador|-2.20|-79.89|SA|2|4
 Ordos|China|39.61|109.78|AS|4
 Sapporo|Japan|43.07|141.35|AS|4
 Jilin|China|43.85|126.56|AS|4
@@ -584,7 +587,7 @@ Mosul|Iraq|36.34|43.12|AS|4
 Hamburg|Germany|53.55|9.99|EU|4
 Curitiba|Brazil|-25.43|-49.27|SA|4
 Bandung|Indonesia|-6.92|107.61|AS|4
-Aleppo|Syria|36.20|37.16|AS|4
+Aleppo|Syria|36.20|37.16|AS|2|4
 Patna|India|25.59|85.14|AS|4
 Bhopal|India|23.25|77.40|AS|4
 Xinyang|China|32.12|114.07|AS|4
@@ -598,7 +601,7 @@ Guadalajara|Mexico|20.67|-103.39|NA|4
 Daejeon|South Korea|36.35|127.38|AS|4
 San Antonio|USA|29.42|-98.49|NA|4
 Kumasi|Ghana|6.69|-1.62|AF|4
-Kota Bharu|Malaysia|6.12|102.24|AS|4
+Kota Bharu|Malaysia|6.12|102.24|AS|2|4
 Palembang|Indonesia|-2.92|104.75|AS|4
 Multan|Pakistan|30.20|71.48|AS|4
 Tirunelveli|India|8.73|77.68|AS|4
@@ -622,11 +625,11 @@ Barranquilla|Colombia|10.97|-74.78|SA|4
 Guankou|China|28.16|113.63|AS|4
 Lubumbashi|DR Congo|-11.66|27.48|AF|4
 Porto Alegre|Brazil|-30.03|-51.23|SA|4
-Santa Cruz de la Sierra|Bolivia|-17.79|-63.18|SA|4
+Santa Cruz de la Sierra|Bolivia|-17.79|-63.18|SA|2|4
 Handan|China|36.60|114.47|AS|4
 Yekaterinburg|Russia|56.85|60.61|AS|4
 Khulna|Bangladesh|22.81|89.56|AS|4
-Douala|Cameroon|4.05|9.70|AF|4
+Douala|Cameroon|4.05|9.70|AF|2|4
 Gorakhpur|India|29.45|75.67|AS|4
 Mecca|Saudi Arabia|21.43|39.83|AS|4
 Makassar|Indonesia|-5.15|119.43|AS|4
@@ -749,7 +752,7 @@ Ilorin|Nigeria|8.50|4.54|AF|4
 Barquisimeto|Venezuela|10.06|-69.36|SA|4
 Chihuahua|Mexico|28.64|-106.09|NA|4
 Nanning|China|22.82|108.32|AS|4
-Jerusalem|Israel|31.77|35.22|AS|4
+Jerusalem|Israel|31.77|35.22|AS|2|4
 Bandar Lampung|Indonesia|-5.43|105.26|AS|4
 Mombasa|Kenya|-4.05|39.66|AF|4
 Cebu City|Philippines|10.32|123.89|AS|4
@@ -838,15 +841,15 @@ Ibagué|Colombia|4.44|-75.23|SA|5
 Florianópolis|Brazil|-27.60|-48.55|SA|5
 Santos|Brazil|-23.96|-46.33|SA|5
 Maturín|Venezuela|9.75|-63.18|SA|5
-Gaza|Palestine|31.50|34.47|AS|5
-Zürich|Switzerland|47.37|8.55|EU|5
-Bujumbura|Burundi|-3.38|29.36|AF|5
+Gaza|Palestine|31.50|34.47|AS|2|5
+Zürich|Switzerland|47.37|8.55|EU|2|5
+Bujumbura|Burundi|-3.38|29.36|AF|2|5
 Newcastle|Australia|-32.93|151.78|OC|5
 Wollongong|Australia|-34.42|150.89|OC|5
 Geelong|Australia|-38.15|144.36|OC|5
-Laayoune|Western Sahara|27.14|-13.19|AF|5
+Laayoune|Western Sahara|27.14|-13.19|AF|2|5
 Townsville|Australia|-19.27|146.81|OC|5
-Bata|Equatorial Guinea|1.86|9.77|AF|5
+Bata|Equatorial Guinea|1.86|9.77|AF|2|5
 Cairns|Australia|-16.92|145.77|OC|5
 Hamilton|New Zealand|-37.78|175.28|OC|5
 Toowoomba|Australia|-27.56|151.95|OC|5
@@ -889,7 +892,7 @@ Klang|Malaysia|3.04|101.44|AS|4
 Bogor|Indonesia|-6.59|106.79|AS|4
 Narela|India|28.85|77.09|AS|4
 Boumerdas|Algeria|36.77|3.48|AF|4
-Cotonou|Benin|6.37|2.42|AF|4
+Cotonou|Benin|6.37|2.42|AF|2|4
 Tainan|Taiwan|22.99|120.21|AS|4
 Zhuzhou|China|27.83|113.15|AS|4
 Changzhi|China|35.21|111.74|AS|4
@@ -933,7 +936,7 @@ Ulyanovsk|Russia|54.33|48.39|EU|4
 Kotli|Pakistan|33.52|73.90|AS|4
 Okayama|Japan|34.65|133.93|AS|4
 Zhanjiang|China|21.28|110.34|AS|4
-Al Aḩmadī|Kuwait|29.08|48.08|AS|4
+Al Aḩmadī|Kuwait|29.08|48.08|AS|2|4
 Yogyakarta|Indonesia|-7.80|110.36|AS|4
 Wrocław|Poland|51.10|17.03|EU|4
 Cheongju-si|South Korea|36.64|127.49|AS|4
@@ -3340,7 +3343,7 @@ Perpignan|France|42.70|2.90|EU|5
 Lowell|USA|42.63|-71.32|NA|5
 Caen|France|49.19|-0.36|EU|5
 Yenangyaung|Myanmar|20.47|94.87|AS|5
-Manzini|Eswatini|-26.50|31.38|AF|5
+Manzini|Eswatini|-26.50|31.38|AF|2|5
 Sultānpur|India|26.26|82.07|AS|5
 High Point|USA|35.96|-80.01|NA|5
 Billings|USA|45.78|-108.50|NA|5
@@ -5114,7 +5117,7 @@ Guidonia Montecelio|Italy|41.99|12.72|EU|5
 Soio|Angola|-6.13|12.37|AF|5
 Arāria|India|26.15|87.51|AS|5
 Wenling|China|28.38|121.38|AS|5
-Chaguanas|Trinidad and Tobago|10.52|-61.42|NA|5
+Chaguanas|Trinidad and Tobago|10.52|-61.42|NA|2|5
 Santa Inês|Brazil|-3.67|-45.38|SA|5
 Ixtapa-Zihuatanejo|Mexico|17.64|-101.55|NA|5
 Fuqing|China|25.73|119.37|AS|5
@@ -5428,7 +5431,7 @@ Linares|Mexico|24.86|-99.57|NA|5
 Melipilla|Chile|-33.69|-71.22|SA|5
 Novaya Balakhna|Russia|56.49|43.60|EU|5
 Limón|Costa Rica|9.99|-83.04|NA|5
-Les Abymes|Guadeloupe (France)|16.27|-61.51|NA|5
+Les Abymes|Guadeloupe (France)|16.27|-61.51|NA|2|5
 Tokmok|Kyrgyzstan|42.84|75.30|AS|5
 Botou|China|38.07|116.57|AS|5
 Peruíbe|Brazil|-24.32|-47.00|SA|5
@@ -5559,7 +5562,7 @@ Vriddhāchalam|India|11.52|79.32|AS|5
 Karlstad|Sweden|59.38|13.50|EU|5
 Hita|Japan|33.32|130.94|AS|5
 Jianguang|China|28.19|115.78|AS|5
-Belize City|Belize|17.50|-88.20|NA|5
+Belize City|Belize|17.50|-88.20|NA|2|5
 Dongning|China|44.06|131.12|AS|5
 Suicheng|China|33.90|117.93|AS|5
 Stryi|Ukraine|49.26|23.86|EU|5
@@ -6425,7 +6428,7 @@ Utrera|Spain|37.19|-5.78|EU|5
 Oshnavīyeh|Iran|37.04|45.10|AS|5
 Merzifon|Türkiye|40.87|35.46|AS|5
 Phetchabun|Thailand|16.42|101.16|AS|5
-Saint Croix|U.S. Virgin Islands (USA)|17.73|-64.75|NA|5
+Saint Croix|U.S. Virgin Islands (USA)|17.73|-64.75|NA|2|5
 Skien|Norway|59.21|9.61|EU|5
 Madhipura|India|25.92|86.79|AS|5
 Kingisepp|Russia|59.37|28.61|EU|5
@@ -9235,7 +9238,7 @@ Kavieng|Papua New Guinea|-2.57|150.80|OC|5
 Tokoroa|New Zealand|-38.23|175.87|OC|5
 Horsham|Australia|-36.71|142.20|OC|5
 Echuca|Australia|-36.14|144.75|OC|5
-Weno|Micronesia|7.45|151.84|OC|5
+Weno|Micronesia|7.45|151.84|OC|2|5
 Port Lincoln|Australia|-34.73|135.87|OC|5
 Forster|Australia|-32.18|152.52|OC|5
 Mount Barker|Australia|-35.07|138.87|OC|5
@@ -9495,7 +9498,7 @@ Koumac|New Caledonia (France)|-20.57|164.28|OC|5
 Woodend|New Zealand|-43.32|172.67|OC|5
 Inarajan Village|Guam (USA)|13.27|144.75|OC|5
 Picton|New Zealand|-41.29|174.01|OC|5`;
-const LOCS=RAW.split('\n').map((l,i)=>{const[n,c,la,lo,ct,t]=l.split('|');return{id:i,name:n,country:c,lat:+la,lon:+lo,cont:ct,tier:+t}});
+const LOCS=RAW.split('\n').map((l,i)=>{const[n,c,la,lo,ct,t,t0]=l.split('|');return{id:i,name:n,country:c,lat:+la,lon:+lo,cont:ct,tier:+t,tier0:+(t0||t)}});   // tier0: difficulty before Dec 12 (keeps the launch-day Daily unchanged)
 const CONTS=['NA','SA','EU','AF','AS','OC'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9510,15 +9513,21 @@ const shuffle=(arr,r)=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=M
 const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;   // true randomness for Unlimited and Toll Road
 const SPREAD=0.3;   // each time a continent was just used, it becomes this much less likely next (keeps games varied without strict rules)
 const ctry=l=>l.country.replace(/ \(.*\)$/,'');   // 'USA (Hawaii)' counts as USA
-function pick(tier,r,used,recent=[],daily,noCtry){const seen=daily?null:new Set(store.seen||[]);
+const NEWPICK='2026-12-12';   // Dailies from this date on use country-first picking
+function pick(tier,r,used,recent=[],daily,noCtry,legacy){const seen=daily?null:new Set(store.seen||[]),T=legacy?'tier0':'tier';
   const okC=l=>!noCtry||!noCtry.has(ctry(l));
-  const choose=c=>{   /* every continent gets an equal shot (less if it was just used), then a random city within it */
+  const choose=c=>{if(!legacy){   /* every country gets an equal shot (less if its continent was just used), then a random city in it */
+      const by=new Map();for(const l of c){const k=ctry(l);if(!by.has(k))by.set(k,[]);by.get(k).push(l)}
+      const ks=[...by.keys()],wts=ks.map(k=>{const ct=by.get(k)[0].cont;let n=0;for(const x of recent)if(x===ct)n++;return Math.pow(SPREAD,n)});
+      let t=r()*wts.reduce((a,b)=>a+b,0),kc=ks[ks.length-1];for(let i=0;i<ks.length;i++){t-=wts[i];if(t<=0){kc=ks[i];break}}
+      const inC=by.get(kc);return inC[Math.floor(r()*inC.length)]}
+    /* before Dec 12: every continent gets an equal shot (less if it was just used), then a random city within it */
     const cs=[...new Set(c.map(l=>l.cont))],wts=cs.map(k=>Math.pow(SPREAD,recent.filter(x=>x===k).length));
     let t=r()*wts.reduce((a,b)=>a+b,0),k=cs[cs.length-1];for(let i=0;i<cs.length;i++){t-=wts[i];if(t<=0){k=cs[i];break}}
     const inK=c.filter(l=>l.cont===k);return inK[Math.floor(r()*inK.length)]};
-  if(seen)for(let w=0;w<2;w++){const c=LOCS.filter(l=>Math.abs(l.tier-tier)===w&&!used.has(l.id)&&!seen.has(l.id)&&okC(l));if(c.length)return choose(c)}   /* places you haven't had lately come first */
-  for(let w=0;w<5;w++){const c=LOCS.filter(l=>Math.abs(l.tier-tier)===w&&!used.has(l.id)&&okC(l));if(c.length)return choose(c)}return null}
-function fiveSet(r,daily){const used=new Set(),recent=[],cs=new Set();return[1,2,3,4,5].map(t=>{const l=pick(t,r,used,recent,daily,cs);used.add(l.id);recent.push(l.cont);cs.add(ctry(l));return l})}   /* never two cities from the same country in one game */
+  if(seen)for(let w=0;w<2;w++){const c=LOCS.filter(l=>Math.abs(l[T]-tier)===w&&!used.has(l.id)&&!seen.has(l.id)&&okC(l));if(c.length)return choose(c)}   /* places you haven't had lately come first */
+  for(let w=0;w<5;w++){const c=LOCS.filter(l=>Math.abs(l[T]-tier)===w&&!used.has(l.id)&&okC(l));if(c.length)return choose(c)}return null}
+function fiveSet(r,daily,legacy){const used=new Set(),recent=[],cs=new Set();return[1,2,3,4,5].map(t=>{const l=pick(t,r,used,recent,daily,cs,legacy);used.add(l.id);recent.push(l.cont);cs.add(ctry(l));return l})}   /* never two cities from the same country in one game */
 const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>dkey(new Date());
 const puzzleNo=k=>{const[y,m,d]=k.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-LAUNCH)/864e5)+1};
@@ -9667,13 +9676,19 @@ function useMap(){
   map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');
   const to=setTimeout(()=>{if(!loaded)fail()},12000);
   let errs=0;map.on('error',()=>{if(!loaded&&++errs>=6)fail()});   /* a few stray tile errors are fine; many before the globe appears means imagery is unreachable */
-  map.on('load',()=>{loaded=true;clearTimeout(to);$('#loading')?.remove();redraw()});
+  map.on('load',()=>{loaded=true;clearTimeout(to);$('#loading')?.remove();redraw();setBorders(wantBorders)});
   let south=false;map.on('move',()=>{const s2=map.getCenter().lat<0;if(s2!==south){south=s2;map.setPaintProperty('pole','background-color',south?'#e9e9ea':'#0c234c')}});   /* Arctic ocean blue up north, Antarctic white down south */
   map.on('click',e=>{if(G.phase!=='aim')return;pin=[e.lngLat.lng,e.lngLat.lat];redraw();renderBar()});
   let lt=performance.now();const spin=t=>{const dt=Math.min(.05,(t-lt)/1000);lt=t;
     if(ENG!=='map'||!map)return;if(G.mode==='home'&&loaded&&!map.isMoving()){const c=map.getCenter();map.setCenter([c.lng+dt*5,c.lat])}requestAnimationFrame(spin)};
   requestAnimationFrame(spin)}
 
+/* Easy mode: country borders drawn on the satellite globe (loaded only when needed) */
+let wantBorders=false;
+function setBorders(on){wantBorders=on;if(ENG!=='map'||!map)return;if(!map.isStyleLoaded()){map.once('idle',()=>setBorders(wantBorders));return}
+  if(on&&!map.getSource('borders')){map.addSource('borders',{type:'geojson',data:'borders.json'});
+    map.addLayer({id:'borders',type:'line',source:'borders',paint:{'line-color':'#fffaf0','line-opacity':.8,'line-width':['interpolate',['linear'],['zoom'],1,.7,6,1.6,10,2.4]}},'arc')}
+  if(map.getLayer('borders'))map.setLayoutProperty('borders','visibility',on?'visible':'none')}
 /* the game talks to whichever globe is running through these */
 function redraw(){if(ENG!=='map'){dirty=true;return}if(!map)return;
   const put=(mk,ll,c)=>{if(!ll){if(mk)mk.remove();return null}if(!mk)mk=new maplibregl.Marker({element:pinEl(c),anchor:'bottom'});mk.setLngLat(ll).addTo(map);return mk};
@@ -9697,16 +9712,16 @@ $('#zout').onclick=()=>ENG==='map'&&map?map.zoomOut():setAlt(tgt.alt*1.8);
 let G={},pin=null,answer=null,extra=[];   // extra: other players' pins {ll,c,label}
 function start(mode,opt){if(G.mode==='online'&&mode!=='online')leaveRoom();closeSheet();pin=null;answer=null;extra=[];hideCover();redraw();
   $('#stage').classList.toggle('is-home',mode==='home');
-  if(mode==='home'){G={mode:'home',phase:'home'};if(opt&&opt.tab)homeTab=opt.tab;document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.m==='multi'&&homeTab==='multi')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});resetView();renderHome();return}
+  if(mode==='home'){G={mode:'home',phase:'home'};setBorders(false);if(opt&&opt.tab)homeTab=opt.tab;document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.m==='multi'&&homeTab==='multi')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});resetView();renderHome();return}
   if(mode==='local'||mode==='online')return startMulti(mode,opt);
   try{localStorage.setItem('pindrop:last',mode)}catch(e){}
-  G={mode,phase:'aim',idx:0,rounds:[],bank:0};
-  if(mode==='daily'){G.key=today();G.locs=fiveSet(rngFrom('pindrop-launch-'+G.key),true);const s=store.daily[G.key];
+  G={mode,phase:'aim',idx:0,rounds:[],bank:0,diff:mode==='daily'?'normal':DIFF};   // the Daily is always Normal
+  if(mode==='daily'){G.key=today();const old=G.key<NEWPICK;G.locs=fiveSet(rngFrom((old?'pindrop-launch-':'pindrop-')+G.key),true,old);const s=store.daily[G.key];   /* launch day keeps the puzzle people already played */
     if(s){G.rounds=s.rounds.map(x=>({...x,loc:LOCS[x.id]}));G.idx=G.rounds.length}}
   else if(mode==='unlimited')G.locs=fiveSet(rnd);
   else{G.locs=[];G.recent=[];G.used=new Set();nextToll()}
   document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.m===mode)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  resetView();
+  resetView();setBorders(G.diff==='easy');
   if(mode==='daily'&&G.idx>=5){G.phase='done';renderHud();renderBar();showResults();return}
   renderHud();renderBar()}
 function nextToll(){const n=G.locs.length+1;
@@ -9718,6 +9733,10 @@ const survived=()=>Math.max(0,G.rounds.length-1);   // Toll Road: the guess that
 /* second line on the place card: the country, or something useful when the city and country share a name */
 const SAME={Singapore:'City-state in Southeast Asia',Monaco:'City-state on the French Riviera',Gibraltar:'British Overseas Territory (UK)'};
 const subline=l=>l.name===l.country.split(' (')[0]?(SAME[l.name]||'Capital of '+l.country):l.country;
+let DIFF='normal';try{DIFF=localStorage.getItem('pindrop:diff')||'normal'}catch(e){}
+const DIFFS=[['easy','Easy','Country borders on the globe'],['normal','Normal','City and country'],['hard','Hard','City name only']];
+const diffName=d=>({easy:'Easy',hard:'Hard'})[d]||'';
+const hideCountry=()=>G.diff==='hard'&&!['reveal','done'].includes(G.phase);
 let mini=false;try{mini=localStorage.getItem('pindrop:mini')==='1'}catch(e){}
 let lastKey='';
 $('#prompt').addEventListener('click',()=>{mini=!mini;try{localStorage.setItem('pindrop:mini',mini?'1':'0')}catch(e){}renderHud()});
@@ -9725,8 +9744,8 @@ function renderHud(){if(G.multi)return mHud();const l=cur(),p=$('#prompt'),s=$('
   const dots=G.mode==='toll'?'':`<div class="dots">${[0,1,2,3,4].map(i=>`<i style="background:${G.rounds[i]?grade(G.rounds[i].base)[1]:i===G.idx&&G.phase!=='done'?ROUND_COL[i]+'66':''}"></i>`).join('')}</div>`;
   p.style.setProperty('--rc',G.mode==='toll'?'#12b886':ROUND_COL[Math.min(G.idx,4)]);
   if(G.phase==='done'||!l){p.innerHTML=`<small>${G.mode==='toll'?'Toll Road':'Finished'}</small><div class="big">${G.mode==='toll'?'Run over':'Nice work'}</div>${dots}`}
-  else{const tag=G.mode==='toll'?`Guess ${G.idx+1} · costs ${tollCost(G.idx+1)}`:`Round ${G.idx+1} of 5 · ×${MULT[G.idx]}`;
-    p.innerHTML=`<small>${tag}</small><div class="big">${esc(l.name)}</div><div class="ctry">${esc(subline(l))}</div>${dots}<span class="hidehint">Tap to hide</span>`}
+  else{const tag=(G.mode==='toll'?`Guess ${G.idx+1} · costs ${tollCost(G.idx+1)}`:`Round ${G.idx+1} of 5 · ×${MULT[G.idx]}`)+(diffName(G.diff)?' · '+diffName(G.diff):'');
+    p.innerHTML=`<small>${tag}</small><div class="big">${esc(l.name)}</div><div class="ctry">${hideCountry()?'Country hidden':esc(subline(l))}</div>${dots}<span class="hidehint">Tap to hide</span>`}
   const key=G.mode+G.idx+G.phase;p.classList.toggle('min',mini&&G.phase==='aim');
   if(mini&&G.phase==='aim'){p.innerHTML=`<svg viewBox="0 0 28 34" aria-hidden="true"><path d="M14 33C14 33 2 19 2 12a12 12 0 0 1 24 0c0 7-12 21-12 21z" fill="#fffaf0" stroke="#13232b" stroke-width="2"/><circle cx="14" cy="12" r="4.5" fill="#13232b"/></svg>`;p.setAttribute('aria-label','Show the place: '+(l?l.name:''));
     if(key!==lastKey){p.classList.remove('pulse');void p.offsetWidth;p.classList.add('pulse')}}else p.setAttribute('aria-label','Hide the place card');
@@ -9772,9 +9791,9 @@ function finish(){G.phase='done';
 function streak(){let n=0;const d=new Date();if(store.daily[today()]?.rounds.length!==5)d.setDate(d.getDate()-1);
   for(;;){if(store.daily[dkey(d)]?.rounds.length===5){n++;d.setDate(d.getDate()-1)}else return n}}
 function shareText(){const line=G.rounds.map(r=>r.base+emoji(r.base)).join(' ');
-  if(G.mode==='daily')return`Pindrop #${puzzleNo(G.key)} · ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}\n${line}\nFinal score: ${total()}/1000\n${SITE}#daily`;
-  if(G.mode==='unlimited')return`Pindrop Unlimited\n${line}\nFinal score: ${total()}/1000\n${SITE}#unlimited`;
-  return`Pindrop Toll Road 🛣️\nSurvived ${survived()} guesses · earned ${total()} pts\n${G.rounds.slice(-5).map(r=>emoji(r.base)).join('')}\n${SITE}#toll`}
+  if(G.mode==='daily')return`Pindrop #${puzzleNo(G.key)}${diffName(G.diff)?' ('+diffName(G.diff)+')':''} · ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}\n${line}\nFinal score: ${total()}/1000\n${SITE}#daily`;
+  if(G.mode==='unlimited')return`Pindrop Unlimited${diffName(G.diff)?' ('+diffName(G.diff)+')':''}\n${line}\nFinal score: ${total()}/1000\n${SITE}#unlimited`;
+  return`Pindrop Toll Road${diffName(G.diff)?' ('+diffName(G.diff)+')':''} 🛣️\nSurvived ${survived()} guesses · earned ${total()} pts\n${G.rounds.slice(-5).map(r=>emoji(r.base)).join('')}\n${SITE}#toll`}
 function showResults(){const list=G.mode==='toll'?G.rounds.slice(-12):G.rounds;
   const rows=list.map((r,i)=>{const n=G.mode==='toll'?G.rounds.length-list.length+i+1:i+1;
     return`<tr><td>${n}</td><td>${esc(r.loc.name)}<br><small style="color:var(--muted)">${esc(subline(r.loc))}</small></td><td class="n">${fmtKm(r.km)}</td><td class="n">${chip(r.base)}</td><td class="n">${G.mode==='toll'?`−${r.cost}`:`×${MULT[i]}`}</td><td class="n"><b>${G.mode==='toll'?r.base-r.cost:r.pts}</b></td></tr>`}).join('');
@@ -9811,6 +9830,7 @@ $('#infoBtn').onclick=()=>{const TN=[1,2,4,6,8,10,12,14,16,18,20],tolls=TN.map(n
   <h3>Every guess: −100 to 100 points</h3><p>Points depend on how far your pin lands from the real spot. Within ${FULL_KM} km is a perfect 100. A quarter of the way around the world (about ${Math.round(ZERO_KM).toLocaleString()} km) is 0, and anything farther goes negative, a mirror image of the positive side, down to −100 within ${FULL_KM} km of the exact opposite point on Earth. Negative rounds are multiplied too, so they really hurt late in the game.</p>
   <div class="legend">${leg}</div>
   <table><thead><tr><th>Off by</th><th class="n">Points</th></tr></thead><tbody>${ex}</tbody></table>
+  <h3>Difficulty</h3><p><b>Easy</b> draws country borders on the globe. <b>Normal</b> shows the city and its country. <b>Hard</b> shows only the city name; the country appears after you lock in. It applies to Unlimited, Toll Road and multiplayer; the Daily is always Normal. Each difficulty has its own Unlimited and Toll Road leaderboards. Pick it on the start screen.</p>
   <h3>Daily and Unlimited</h3><p>Five cities from all over the world, getting harder each round. Rounds count ×1, ×1, ×2, ×3, ×3, so the best possible score is 1,000. Everyone gets the same Daily five, and it changes at midnight.</p>
   <h3>Toll Road</h3><p>An endless run. Each guess earns its 0–100 points into your bank, then pays a toll. The first guess costs 50, the toll climbs to 85 by guess 10, and caps at 95 from guess 20. If your bank drops below zero, the run is over. Places get harder every 3 guesses, and the game mixes up continents so runs stay varied.</p>
   <div style="overflow-x:auto"><table><thead><tr><th>Guess</th>${TN.map(n=>`<th class="n">${n}</th>`).join('')}</tr></thead><tbody><tr><td>Toll</td>${tolls}</tr></tbody></table></div>
@@ -9841,7 +9861,8 @@ const PCOL=['#ff5b4a','#3fa7ff','#12b886','#e83e8c','#7c5cff','#ff9f1c','#00b8d9
 const getName=()=>{try{return localStorage.getItem('pindrop:name')||''}catch(e){return''}};
 const setName=n=>{try{localStorage.setItem('pindrop:name',n)}catch(e){}};
 const cleanName=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,16);
-const LB='lb2';   // leaderboard location (moved to lb2 on Dec 11 to start fresh)
+const LB='lb2';
+const lbPath=(mode,diff)=>`${LB}/${diff&&diff!=='normal'?diff+'/':''}${mode}`;   // Normal boards stay where they were; Easy and Hard get their own   // leaderboard location (moved to lb2 on Dec 11 to start fresh)
 /* nickname filter: a standard list of bad words (MIT-licensed leo-profanity), checked after undoing tricks like 5h1t or b.a.d */
 const BAD=atob('YWNyb3RvbW9waGlsaWEsYW5hbCxhbmlsaW5ndXMsYW51cyxhcGVzaGl0LGFyc2Vob2xlLGFzcyxhc3Nob2xlLGFzc211bmNoLGF1dG9lcm90aWMsYmFiZWxhbmQsYmFuZ2Jyb3MsYmFyZWJhY2ssYmFyZW5ha2VkLGJhc3RhcmQsYmFzdGFyZG8sYmFzdGluYWRvLGJidyxiZHNtLGJlYW5lcixiZWFuZXJzLGJlc3RpYWxpdHksYmltYm9zLGJpcmRsb2NrLGJpdGNoLGJpdGNoZXMsYmxvd2pvYixibHVtcGtpbixib2xsb2Nrcyxib25kYWdlLGJvbmVyLGJvb2IsYm9vYnMsYnVra2FrZSxidWxsZHlrZSxidWxsc2hpdCxidW5naG9sZSxidXN0eSxidXR0LGJ1dHRjaGVla3MsYnV0dGhvbGUsY2FtZ2lybCxjYW1zbHV0LGNhbXdob3JlLGNhcnBldG11bmNoZXIsY2lyY2xlamVyayxjbGl0LGNsaXRvcmlzLGNsdXN0ZXJmdWNrLGNvY2ssY29ja3MsY29wcm9sYWduaWEsY29wcm9waGlsaWEsY29ybmhvbGUsY29vbixjb29ucyxjcmVhbXBpZSxjdW0sY3VtbWluZyxjdW5uaWxpbmd1cyxjdW50LGRhcmtpZSxkYXRlcmFwZSxkZWVwdGhyb2F0LGRlbmRyb3BoaWxpYSxkaWNrLGRpbGRvLGRpbmdsZWJlcnJ5LGRpbmdsZWJlcnJpZXMsZG9nZ2llc3R5bGUsZG9nZ3lzdHlsZSxkb2xjZXR0LGRvbWluYXRpb24sZG9taW5hdHJpeCxkb21tZXMsZHZkYSxlY2NoaSxlamFjdWxhdGlvbixlcm90aWMsZXJvdGlzbSxlc2NvcnQsZXVudWNoLGZhZ2dvdCxmZWNhbCxmZWxjaCxmZWxsYXRpbyxmZWx0Y2gsZmVtZG9tLGZpZ2dpbmcsZmluZ2VyYmFuZyxmaW5nZXJpbmcsZmlzdGluZyxmb290am9iLGZyb3R0aW5nLGZ1Y2ssZnVja2VkLGZ1Y2tpbixmdWNraW5nLGZ1Y2t0YXJkcyxmdWRnZXBhY2tlcixmdXRhbmFyaSxnZW5pdGFscyxnb2F0Y3gsZ29hdHNlLGdva2t1bixnb29kcG9vcCxnb3JlZ2FzbSxncm9wZSxnc3BvdCxndXJvLGhhbmRqb2IsaGFyZGNvcmUsaGVudGFpLGhvbW9lcm90aWMsaG9ua2V5LGhvb2tlcixodW1waW5nLGluY2VzdCxpbnRlcmNvdXJzZSxqYWlsYmFpdCxqaWdhYm9vLGppZ2dhYm9vLGppZ2dlcmJvbyxqaXp6LGp1Z2dzLGtpa2Usa2luYmFrdSxraW5rc3RlcixraW5reSxrbm9iYmluZyxsb2xpdGEsbG92ZW1ha2luZyxtYXN0dXJiYXRlLG1pbGYsbW90aGVyZnVja2VyLG11ZmZkaXZpbmcsbmFtYmxhLG5hd2FzaGksbmVncm8sbmVvbmF6aSxuaWdnYSxuaWdnZXIsbmltcGhvbWFuaWEsbmlwcGxlLG5pcHBsZXMsbnVkZSxudWRpdHksbnltcGhvLG55bXBob21hbmlhLG9jdG9wdXNzeSxvbW9yYXNoaSxvcmdhc20sb3JneSxwYWVkb3BoaWxlLHBha2kscGFudGllcyxwYW50eSxwZWRvYmVhcixwZWRvcGhpbGUscGVnZ2luZyxwZW5pcyxwaXNzaW5nLHBpc3NwaWcscGxheWJveSxwb255cGxheSxwb29mLHBvb24scG9vbnRhbmcscHVuYW55LHBvb3BjaHV0ZSxwb3JuLHBvcm5vLHBvcm5vZ3JhcGh5LHB0aGMscHViZXMscHVzc3kscXVlYWYscXVlZWYscXVpbSxyYWdoZWFkLHJhcGUscmFwaW5nLHJhcGlzdCxyZWN0dW0scmltam9iLHJpbW1pbmcsc2FkaXNtLHNhbnRvcnVtLHNjYXQsc2NobG9uZyxzY2lzc29yaW5nLHNlbWVuLHNleCxzZXhvLHNleHksc2hlbWFsZSxzaGliYXJpLHNoaXQsc2hpdGJsaW1wLHNoaXR0eSxzaG90YSxzaHJpbXBpbmcsc2tlZXQsc2xhbnRleWUsc2x1dCxzbXV0LHNuYXRjaCxzbm93YmFsbGluZyxzb2RvbWl6ZSxzb2RvbXksc3BpYyxzcGxvb2dlLHNwb29nZSxzcHVuayxzdHJhcG9uLHN0cmFwcGFkbyxzdWNrLHN1Y2tzLHN3YXN0aWthLHN3aW5nZXIsdGhyZWVzb21lLHRocm9hdGluZyx0aXQsdGl0cyx0aXR0aWVzLHRpdHR5LHRvcGxlc3MsdG9zc2VyLHRvd2VsaGVhZCx0cmFubnksdHJpYmFkaXNtLHR1YmdpcmwsdHVzaHksdHdhdCx0d2luayx0d2lua2llLHVuZHJlc3NpbmcsdXBza2lydCx1cm9waGlsaWEsdmFnaW5hLHZpYnJhdG9yLHZvcmFyZXBoaWxpYSx2b3lldXIsdnVsdmEsd2Fuayx3ZXRiYWNrLHh4eCx5YW9pLHlpZmZ5LHpvb3BoaWxpYQ==').split(',');
 const deLeet=t=>t.toLowerCase().replace(/[0@4]/g,m=>({'0':'o','@':'a','4':'a'}[m])).replace(/[1!|]/g,'i').replace(/3/g,'e').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/8/g,'b').replace(/9/g,'g');
@@ -9863,30 +9884,30 @@ async function pickName(raw,errEl){const n=cleanName(raw),bad=nameProblem(n);if(
 
 /* ---------- leaderboards ---------- */
 async function postScore(){if(!['daily','unlimited','toll'].includes(G.mode)||G.phase!=='done'||G.posted||!getName())return;
-  G.posted=true;const name=getName(),mode=G.mode,score=total(),len=survived(),key=G.key;
+  G.posted=true;const name=getName(),mode=G.mode,score=total(),len=survived(),key=G.key,diff=G.diff;
   try{const{db,uid,TS}=await fb();
     if(claimed()!==name&&!(await claimName(name))){G.posted=false;setName('');return lbRow(`"${name}" is already taken. Pick another nickname.`)}
-    if(mode==='daily')await db.ref(`${LB}/daily/${key}/${uid}`).set({name,score,t:TS}).catch(()=>{});
-    if(mode==='unlimited')await db.ref(`${LB}/unl/${uid}`).transaction(v=>({name,games:((v&&v.games)||0)+1,total:((v&&v.total)||0)+score}));
-    if(mode==='toll')await db.ref(`${LB}/toll/${uid}`).transaction(v=>({name,best:Math.max((v&&v.best)||0,len)}));
-    const el=$('#lbrow');if(el)el.innerHTML=`<p style="font-weight:800;margin:0">🏆 Posted to the leaderboard as ${esc(name)}. <button class="linkbtn" id="seeLb">See the leaderboard</button></p>`,$('#seeLb').onclick=()=>showBoard(mode)}
+    if(mode==='daily')await db.ref(`${lbPath('daily',diff)}/${key}/${uid}`).set({name,score,t:TS}).catch(()=>{});
+    if(mode==='unlimited')await db.ref(`${lbPath('unl',diff)}/${uid}`).transaction(v=>({name,games:((v&&v.games)||0)+1,total:((v&&v.total)||0)+score}));
+    if(mode==='toll')await db.ref(`${lbPath('toll',diff)}/${uid}`).transaction(v=>({name,best:Math.max((v&&v.best)||0,len)}));
+    const el=$('#lbrow');if(el)el.innerHTML=`<p style="font-weight:800;margin:0">🏆 Posted to the leaderboard as ${esc(name)}. <button class="linkbtn" id="seeLb">See the leaderboard</button></p>`,$('#seeLb').onclick=()=>{lbDiff=diff;showBoard(mode)}}
   catch(e){G.posted=false;const el=$('#lbrow');if(el){el.innerHTML=`<p class="err" style="margin:0">Couldn't reach the leaderboard. ${esc(fbWhy(e))}</p><button class="btn" id="lbRetry" style="margin-top:8px">Try again</button>`;$('#lbRetry').onclick=()=>{el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting…</p>';postScore()}}}}
 function lbRow(msg){const el=$('#lbrow');if(!el)return;
   if(getName()){el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting to the leaderboard…</p>';postScore();return}
   el.innerHTML=`<p style="font-weight:800;margin:0 0 6px">🏆 Put your score on the leaderboard</p><div class="row" style="margin:0"><input class="namein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="nm" maxlength="16" placeholder="Your nickname" style="flex:1;min-width:160px"><button class="btn go" id="nmok">Post</button></div><p class="err" id="nmerr" style="margin:6px 0 0">${esc(msg||'')}</p>`;
   $('#nmok').onclick=async()=>{const n=await pickName($('#nm').value,$('#nmerr'));if(!n)return;el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting…</p>';postScore()}}
-let lbTab='daily';
-async function showBoard(tab){if(tab)lbTab=tab;
-  const head=`<h2>Leaderboards</h2><div class="tabs" role="tablist">${[['daily','Daily'],['unlimited','Unlimited'],['toll','Toll Road']].map(([k,t])=>`<button role="tab" data-t="${k}" aria-selected="${k===lbTab}">${t}</button>`).join('')}</div>`;
+let lbTab='daily',lbDiff=null;
+async function showBoard(tab,d){if(tab)lbTab=tab;if(d)lbDiff=d;if(!lbDiff)lbDiff=DIFF;const bd=lbTab==='daily'?'normal':lbDiff;
+  const head=`<h2>Leaderboards</h2><div class="tabs" role="tablist">${[['daily','Daily'],['unlimited','Unlimited'],['toll','Toll Road']].map(([k,t])=>`<button role="tab" data-t="${k}" aria-selected="${k===lbTab}">${t}</button>`).join('')}</div>${lbTab==='daily'?'':`<div class="seg" id="lbd">${DIFFS.map(([k,t])=>`<button data-d="${k}" aria-selected="${k===lbDiff}">${t}</button>`).join('')}</div>`}`;
   const foot=`<div class="row"><button class="btn" id="chgName">${getName()?'Change nickname ('+esc(getName())+')':'Set nickname'}</button><button class="btn go" id="close">Close</button></div>`;
-  const paint=body=>{$('#panel').innerHTML=head+body+foot;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showBoard(b.dataset.t));$('#close').onclick=closeSheet;$('#chgName').onclick=nameSheet};
+  const paint=body=>{$('#panel').innerHTML=head+body+foot;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showBoard(b.dataset.t));document.querySelectorAll('#lbd button').forEach(b=>b.onclick=()=>showBoard(null,b.dataset.d));$('#close').onclick=closeSheet;$('#chgName').onclick=nameSheet};
   paint('<p style="font-weight:800;color:var(--muted)">Loading…</p>');openSheet();
   try{const{db,uid}=await fb();let rows=[],note='';
-    if(lbTab==='daily'){const v=(await db.ref(LB+'/daily/'+today()).once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.score,txt:x.score})).sort((a,b)=>b.val-a.val);note=`Today's Daily #${puzzleNo(today())}. Everyone gets one try.`}
-    if(lbTab==='unlimited'){const v=(await db.ref(LB+'/unl').once('value')).val()||{};const all=Object.entries(v).map(([u,x])=>({u,name:x.name,games:x.games,val:Math.round(x.total/x.games)}));
+    if(lbTab==='daily'){const v=(await db.ref(lbPath('daily',bd)+'/'+today()).once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.score,txt:x.score})).sort((a,b)=>b.val-a.val);note=`Today's Daily #${puzzleNo(today())}. Everyone gets one try.`}
+    if(lbTab==='unlimited'){const v=(await db.ref(lbPath('unl',bd)).once('value')).val()||{};const all=Object.entries(v).map(([u,x])=>({u,name:x.name,games:x.games,val:Math.round(x.total/x.games)}));
       rows=all.sort((a,b)=>b.val-a.val).map(x=>({...x,txt:`${x.val} avg · ${x.games} game${x.games===1?'':'s'}`}));
       note='Highest average score per game.'}
-    if(lbTab==='toll'){const v=(await db.ref(LB+'/toll').once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.best,txt:x.best+' guesses'})).sort((a,b)=>b.val-a.val);note='Longest Toll Road run.'}
+    if(lbTab==='toll'){const v=(await db.ref(lbPath('toll',bd)).once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.best,txt:x.best+' guesses'})).sort((a,b)=>b.val-a.val);note='Longest Toll Road run.'}
     const body=`<p style="margin:0 0 8px;font-weight:700;color:var(--muted)">${esc(note)}</p>`+(rows.length?`<table><tbody>${rows.slice(0,50).map((r,i)=>`<tr class="${r.u===uid?'me':''}"><td style="width:42px;font-weight:800">${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td style="font-weight:800">${esc(r.name)}${r.u===uid?' (you)':''}</td><td class="n" style="font-weight:800">${esc(r.txt)}</td></tr>`).join('')}</tbody></table>`:'<p>No scores yet. Be the first!</p>');
     paint(body)}
   catch(e){paint(`<p class="err">Couldn't load the leaderboard. ${esc(fbWhy(e))}</p>`)}}
@@ -9900,7 +9921,7 @@ function showCover(color,title,sub,btn,fn){const c=$('#cover');c.style.setProper
   c.innerHTML=`<div><h2>${esc(title)}</h2><p>${esc(sub)}</p>${btn?`<button class="btn go" id="coverGo" style="background:#13232b;border-color:#fff;min-height:54px;font-size:18px">${esc(btn)}</button>`:''}</div>`;c.classList.add('show');if(btn)$('#coverGo').onclick=fn}
 function hideCover(){$('#cover')?.classList.remove('show')}
 const mTotals=()=>G.players.map((p,i)=>({...p,i,total:G.res.reduce((s,r)=>s+((r&&r[p.id])?r[p.id].pts:0),0)}));
-function startMulti(mode,opt){G={mode,multi:true,phase:'aim',idx:0,res:[],...opt};
+function startMulti(mode,opt){G={mode,multi:true,phase:'aim',idx:0,res:[],diff:DIFF,...opt};setBorders(G.diff==='easy');
   G.locs=fiveSet(opt.seed?rngFrom(opt.seed):rnd,!!opt.seed);
   document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.m==='multi')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('#stage').classList.remove('is-home');resetView();
@@ -9910,7 +9931,7 @@ function mHud(){const l=cur(),p=$('#prompt'),s=$('#score');p.classList.remove('m
   if(G.phase==='lobby'||G.phase==='wait')p.innerHTML=`<small>Online game</small><div class="big">Lobby ${esc(G.code||'')}</div>`;
   else if(G.phase==='done'||!l)p.innerHTML=`<small>Multiplayer</small><div class="big">Game over</div>${dots}`;
   else{const who=G.mode==='local'&&G.phase!=='reveal'?` · ${esc(G.players[G.turn].name)}'s turn`:'';
-    p.innerHTML=`<small>Round ${G.idx+1} of 5 · ×${MULT[G.idx]}${who}</small><div class="big">${esc(l.name)}</div><div class="ctry">${esc(subline(l))}</div>${dots}`}
+    p.innerHTML=`<small>Round ${G.idx+1} of 5 · ×${MULT[G.idx]}${diffName(G.diff)?' · '+diffName(G.diff):''}${who}</small><div class="big">${esc(l.name)}</div><div class="ctry">${hideCountry()?'Country hidden':esc(subline(l))}</div>${dots}`}
   if(G.mode==='local'){const pl=G.players[G.turn],t=mTotals()[G.turn];s.innerHTML=G.phase==='reveal'||G.phase==='done'?`<small>Leader</small><div class="big" style="font-size:20px">${esc(mTotals().sort((a,b)=>b.total-a.total)[0].name)}</div>`:`<small style="color:${pl.color}">${esc(pl.name)}</small><div class="big">${t.total}</div>`}
   else{const left=timeLeft();const me=mTotals().find(x=>x.id===G.uid);
     s.innerHTML=left!==null&&(G.phase==='aim'||G.phase==='locked')?`<small>Time</small><div class="big" style="color:${left<=5?'var(--coral)':'inherit'}">${left}</div>`:`<small>You</small><div class="big">${me?me.total:0}</div>`}}
@@ -9974,7 +9995,7 @@ function onlineSheet(code){const draw=(msg)=>{$('#panel').innerHTML=`<h2>Online 
   draw();openSheet();fb().catch(()=>{})}
 async function createRoom(){const{db,uid,TS}=await fb();let code;
   for(let i=0;i<8;i++){code=Array.from({length:4},()=>CODECH[Math.floor(rnd()*CODECH.length)]).join('');
-    const r=await db.ref('rooms/'+code).transaction(v=>v&&v.state!=='done'&&Date.now()-(v.created||0)<864e5?undefined:{host:uid,created:Date.now(),state:'lobby',round:0,timer:0,seed:'room-'+code+'-'+Math.floor(rnd()*1e9),players:null,guesses:null});
+    const r=await db.ref('rooms/'+code).transaction(v=>v&&v.state!=='done'&&Date.now()-(v.created||0)<864e5?undefined:{host:uid,created:Date.now(),state:'lobby',round:0,timer:0,diff:DIFF,seed:'room-'+code+'-'+Math.floor(rnd()*1e9),players:null,guesses:null});
     if(r.committed)break;code=null}
   if(!code)throw new Error('no code');return enterRoom(code)}
 async function joinRoom(code){const{db,uid}=await fb();const v=(await db.ref('rooms/'+code).once('value')).val();
@@ -10000,6 +10021,7 @@ function onRoom(v){if(!v){leaveRoom();return goMode('multi')}room=v;
   if(G.mode!=='online')return;G.players=ps;G.isHost=host===G.uid;
   G.res=[0,1,2,3,4].map(i=>(v.guesses&&v.guesses[i])||{});
   if(!G.locs||G.seed!==v.seed){G.seed=v.seed;G.locs=fiveSet(rngFrom(v.seed),true)}
+  if(G.diff!==(v.diff||'normal')){G.diff=v.diff||'normal';setBorders(G.diff==='easy')}
   if(v.state==='lobby'){if(G.phase!=='lobby'){G.phase='lobby';pin=null;answer=null;extra=[];redraw()}$('#stage').classList.remove('is-home');lobbySheet();mHud();$('#bar').innerHTML='<p>In the lobby…</p>';return}
   if(v.state==='play'){const mine=G.res[v.round]&&G.res[v.round][G.uid];
     if(G.idx!==v.round||!['aim','locked'].includes(G.phase)){G.idx=v.round;closeSheet();hideCover();answer=null;extra=[];pin=null;G.phase=mine?'locked':'aim';
@@ -10016,11 +10038,13 @@ function lobbySheet(){if(!room)return;const link=SITE+'#join-'+G.code;
     <div class="row">${navigator.share?'<button class="btn go" id="shr">Share invite</button>':''}<button class="btn" id="cpy">Copy invite link</button></div>
     <h3>Players (${G.players.filter(p=>p.on!==false).length}/8)</h3><ul class="plist">${G.players.filter(p=>p.on!==false).map(p=>`<li><i class="dot" style="background:${esc(p.color)};width:16px;height:16px"></i>${esc(p.name)}${p.id===G.uid?' (you)':''}${p.id===room.host?' 👑':''}</li>`).join('')}</ul>
     ${G.isHost?`<h3>Round timer</h3><div class="tabs">${[[0,'No timer'],[30,'30 sec'],[60,'60 sec']].map(([t,l])=>`<button data-tm="${t}" aria-selected="${room.timer===t}">${l}</button>`).join('')}</div>
+      <h3>Difficulty</h3><div class="tabs">${DIFFS.map(([k,t])=>`<button data-df="${k}" aria-selected="${(room.diff||'normal')===k}">${t}</button>`).join('')}</div>
       <div class="row"><button class="btn go" id="startG">Start game</button><button class="btn" id="leaveG">Leave</button></div>`
-      :`<p style="font-weight:800">Round timer: ${room.timer?room.timer+' seconds':'none'}. Waiting for the host to start…</p><div class="row"><button class="btn" id="leaveG">Leave</button></div>`}`;
+      :`<p style="font-weight:800">Round timer: ${room.timer?room.timer+' seconds':'none'} · Difficulty: ${DIFFS.find(x=>x[0]===(room.diff||'normal'))[1]}. Waiting for the host to start…</p><div class="row"><button class="btn" id="leaveG">Leave</button></div>`}`;
   $('#shr')&&($('#shr').onclick=()=>navigator.share({title:'Pindrop',text:`Join my Pindrop game! Code ${G.code}`,url:link}).catch(()=>{}));
   $('#cpy').onclick=async e=>{try{await navigator.clipboard.writeText(`Join my Pindrop game! Code ${G.code}\n${link}`);e.target.textContent='Copied!'}catch(err){e.target.textContent=link}};
   document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>roomRef.update({timer:+b.dataset.tm}));
+  document.querySelectorAll('[data-df]').forEach(b=>b.onclick=()=>roomRef.update({diff:b.dataset.df}));
   $('#startG')&&($('#startG').onclick=()=>fb().then(({TS})=>roomRef.update({state:'play',round:0,start:TS,guesses:null})));
   $('#leaveG').onclick=()=>{leaveRoom();G={mode:'home'};goMode('multi')};openSheet()}
 function hostAgain(){fb().then(({TS})=>roomRef.update({state:'lobby',round:0,guesses:null,seed:'room-'+G.code+'-'+Math.floor(rnd()*1e9)}))}
@@ -10030,6 +10054,8 @@ let choice='daily';try{choice=localStorage.getItem('pindrop:last')||'daily'}catc
 if(!['daily','unlimited','toll'].includes(choice))choice='daily';
 let homeTab='solo',mchoice='online';
 function renderHome(){
+  $('#diff').innerHTML=DIFFS.map(([k,t])=>`<button data-d="${k}" aria-selected="${k===DIFF}">${t}</button>`).join('');$('#diffNote').textContent=homeTab==='solo'&&choice==='daily'?'The Daily is always Normal, so everyone plays the same puzzle the same way.':DIFFS.find(x=>x[0]===DIFF)[2]+(homeTab==='multi'?' (online games use the host\'s pick)':'');
+  document.querySelectorAll('#diff button').forEach(b=>b.onclick=()=>{DIFF=b.dataset.d;try{localStorage.setItem('pindrop:diff',DIFF)}catch(e){}renderHome()});
   document.querySelectorAll('#who button').forEach(b=>{b.setAttribute('aria-selected',b.dataset.w===homeTab);b.onclick=()=>{homeTab=b.dataset.w;renderHome()}});
   if(homeTab==='multi'){const M=[['online','Online','Play with friends on their own phones. Create a game and share the code.','Same cities, same time','#7c5cff'],['local','Local','Pass one phone around. Everyone guesses in secret, then the pins are revealed.','2–8 players, one device','#ff9f1c']];
     $('#modes').innerHTML=M.map(([id,t,dsc,st,c])=>`<button class="mode" role="radio" data-id="${id}" style="--mc:${c}" aria-checked="${id===mchoice}"><b>${t}</b><span>${dsc}</span><em>${st}</em></button>`).join('');
