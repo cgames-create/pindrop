@@ -9509,14 +9509,16 @@ function rngFrom(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){
 const shuffle=(arr,r)=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const rnd=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;   // true randomness for Unlimited and Toll Road
 const SPREAD=0.3;   // each time a continent was just used, it becomes this much less likely next (keeps games varied without strict rules)
-function pick(tier,r,used,recent=[],daily){const seen=daily?null:new Set(store.seen||[]);
+const ctry=l=>l.country.replace(/ \(.*\)$/,'');   // 'USA (Hawaii)' counts as USA
+function pick(tier,r,used,recent=[],daily,noCtry){const seen=daily?null:new Set(store.seen||[]);
+  const okC=l=>!noCtry||!noCtry.has(ctry(l));
   const choose=c=>{   /* every continent gets an equal shot (less if it was just used), then a random city within it */
     const cs=[...new Set(c.map(l=>l.cont))],wts=cs.map(k=>Math.pow(SPREAD,recent.filter(x=>x===k).length));
     let t=r()*wts.reduce((a,b)=>a+b,0),k=cs[cs.length-1];for(let i=0;i<cs.length;i++){t-=wts[i];if(t<=0){k=cs[i];break}}
     const inK=c.filter(l=>l.cont===k);return inK[Math.floor(r()*inK.length)]};
-  if(seen)for(let w=0;w<2;w++){const c=LOCS.filter(l=>Math.abs(l.tier-tier)===w&&!used.has(l.id)&&!seen.has(l.id));if(c.length)return choose(c)}   /* places you haven't had lately come first */
-  for(let w=0;w<5;w++){const c=LOCS.filter(l=>Math.abs(l.tier-tier)===w&&!used.has(l.id));if(c.length)return choose(c)}return null}
-function fiveSet(r,daily){const used=new Set(),recent=[];return[1,2,3,4,5].map(t=>{const l=pick(t,r,used,recent,daily);used.add(l.id);recent.push(l.cont);return l})}
+  if(seen)for(let w=0;w<2;w++){const c=LOCS.filter(l=>Math.abs(l.tier-tier)===w&&!used.has(l.id)&&!seen.has(l.id)&&okC(l));if(c.length)return choose(c)}   /* places you haven't had lately come first */
+  for(let w=0;w<5;w++){const c=LOCS.filter(l=>Math.abs(l.tier-tier)===w&&!used.has(l.id)&&okC(l));if(c.length)return choose(c)}return null}
+function fiveSet(r,daily){const used=new Set(),recent=[],cs=new Set();return[1,2,3,4,5].map(t=>{const l=pick(t,r,used,recent,daily,cs);used.add(l.id);recent.push(l.cont);cs.add(ctry(l));return l})}   /* never two cities from the same country in one game */
 const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>dkey(new Date());
 const puzzleNo=k=>{const[y,m,d]=k.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-LAUNCH)/864e5)+1};
@@ -9525,6 +9527,7 @@ const puzzleNo=k=>{const[y,m,d]=k.split('-').map(Number);return Math.round((Date
 let store={daily:{},unl:{played:0,best:0},toll:{played:0,best:0}};
 try{const s=JSON.parse(localStorage.getItem('pindrop:v1'));if(s)store=Object.assign(store,s)}catch(e){}
 const save=()=>{try{localStorage.setItem('pindrop:v1',JSON.stringify(store))}catch(e){}};
+try{if(!localStorage.getItem('pindrop:reset1')){store={daily:{},unl:{played:0,best:0},toll:{played:0,best:0}};save();localStorage.removeItem('pindrop:claimed');localStorage.setItem('pindrop:reset1','1')}}catch(e){}   /* one-time fresh start after testing (Dec 11) */
 
 /* ---------- 3D globe ---------- */
 const D2R=Math.PI/180, FOV=40, MAX_ALT=3.6, START_ALT=2.3;
@@ -9698,7 +9701,7 @@ function start(mode,opt){if(G.mode==='online'&&mode!=='online')leaveRoom();close
   if(mode==='local'||mode==='online')return startMulti(mode,opt);
   try{localStorage.setItem('pindrop:last',mode)}catch(e){}
   G={mode,phase:'aim',idx:0,rounds:[],bank:0};
-  if(mode==='daily'){G.key=today();G.locs=fiveSet(rngFrom('pindrop-'+G.key),true);const s=store.daily[G.key];
+  if(mode==='daily'){G.key=today();G.locs=fiveSet(rngFrom('pindrop-launch-'+G.key),true);const s=store.daily[G.key];
     if(s){G.rounds=s.rounds.map(x=>({...x,loc:LOCS[x.id]}));G.idx=G.rounds.length}}
   else if(mode==='unlimited')G.locs=fiveSet(rnd);
   else{G.locs=[];G.recent=[];G.used=new Set();nextToll()}
@@ -9838,20 +9841,40 @@ const PCOL=['#ff5b4a','#3fa7ff','#12b886','#e83e8c','#7c5cff','#ff9f1c','#00b8d9
 const getName=()=>{try{return localStorage.getItem('pindrop:name')||''}catch(e){return''}};
 const setName=n=>{try{localStorage.setItem('pindrop:name',n)}catch(e){}};
 const cleanName=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,16);
+const LB='lb2';   // leaderboard location (moved to lb2 on Dec 11 to start fresh)
+/* nickname filter: a standard list of bad words (MIT-licensed leo-profanity), checked after undoing tricks like 5h1t or b.a.d */
+const BAD=atob('YWNyb3RvbW9waGlsaWEsYW5hbCxhbmlsaW5ndXMsYW51cyxhcGVzaGl0LGFyc2Vob2xlLGFzcyxhc3Nob2xlLGFzc211bmNoLGF1dG9lcm90aWMsYmFiZWxhbmQsYmFuZ2Jyb3MsYmFyZWJhY2ssYmFyZW5ha2VkLGJhc3RhcmQsYmFzdGFyZG8sYmFzdGluYWRvLGJidyxiZHNtLGJlYW5lcixiZWFuZXJzLGJlc3RpYWxpdHksYmltYm9zLGJpcmRsb2NrLGJpdGNoLGJpdGNoZXMsYmxvd2pvYixibHVtcGtpbixib2xsb2Nrcyxib25kYWdlLGJvbmVyLGJvb2IsYm9vYnMsYnVra2FrZSxidWxsZHlrZSxidWxsc2hpdCxidW5naG9sZSxidXN0eSxidXR0LGJ1dHRjaGVla3MsYnV0dGhvbGUsY2FtZ2lybCxjYW1zbHV0LGNhbXdob3JlLGNhcnBldG11bmNoZXIsY2lyY2xlamVyayxjbGl0LGNsaXRvcmlzLGNsdXN0ZXJmdWNrLGNvY2ssY29ja3MsY29wcm9sYWduaWEsY29wcm9waGlsaWEsY29ybmhvbGUsY29vbixjb29ucyxjcmVhbXBpZSxjdW0sY3VtbWluZyxjdW5uaWxpbmd1cyxjdW50LGRhcmtpZSxkYXRlcmFwZSxkZWVwdGhyb2F0LGRlbmRyb3BoaWxpYSxkaWNrLGRpbGRvLGRpbmdsZWJlcnJ5LGRpbmdsZWJlcnJpZXMsZG9nZ2llc3R5bGUsZG9nZ3lzdHlsZSxkb2xjZXR0LGRvbWluYXRpb24sZG9taW5hdHJpeCxkb21tZXMsZHZkYSxlY2NoaSxlamFjdWxhdGlvbixlcm90aWMsZXJvdGlzbSxlc2NvcnQsZXVudWNoLGZhZ2dvdCxmZWNhbCxmZWxjaCxmZWxsYXRpbyxmZWx0Y2gsZmVtZG9tLGZpZ2dpbmcsZmluZ2VyYmFuZyxmaW5nZXJpbmcsZmlzdGluZyxmb290am9iLGZyb3R0aW5nLGZ1Y2ssZnVja2VkLGZ1Y2tpbixmdWNraW5nLGZ1Y2t0YXJkcyxmdWRnZXBhY2tlcixmdXRhbmFyaSxnZW5pdGFscyxnb2F0Y3gsZ29hdHNlLGdva2t1bixnb29kcG9vcCxnb3JlZ2FzbSxncm9wZSxnc3BvdCxndXJvLGhhbmRqb2IsaGFyZGNvcmUsaGVudGFpLGhvbW9lcm90aWMsaG9ua2V5LGhvb2tlcixodW1waW5nLGluY2VzdCxpbnRlcmNvdXJzZSxqYWlsYmFpdCxqaWdhYm9vLGppZ2dhYm9vLGppZ2dlcmJvbyxqaXp6LGp1Z2dzLGtpa2Usa2luYmFrdSxraW5rc3RlcixraW5reSxrbm9iYmluZyxsb2xpdGEsbG92ZW1ha2luZyxtYXN0dXJiYXRlLG1pbGYsbW90aGVyZnVja2VyLG11ZmZkaXZpbmcsbmFtYmxhLG5hd2FzaGksbmVncm8sbmVvbmF6aSxuaWdnYSxuaWdnZXIsbmltcGhvbWFuaWEsbmlwcGxlLG5pcHBsZXMsbnVkZSxudWRpdHksbnltcGhvLG55bXBob21hbmlhLG9jdG9wdXNzeSxvbW9yYXNoaSxvcmdhc20sb3JneSxwYWVkb3BoaWxlLHBha2kscGFudGllcyxwYW50eSxwZWRvYmVhcixwZWRvcGhpbGUscGVnZ2luZyxwZW5pcyxwaXNzaW5nLHBpc3NwaWcscGxheWJveSxwb255cGxheSxwb29mLHBvb24scG9vbnRhbmcscHVuYW55LHBvb3BjaHV0ZSxwb3JuLHBvcm5vLHBvcm5vZ3JhcGh5LHB0aGMscHViZXMscHVzc3kscXVlYWYscXVlZWYscXVpbSxyYWdoZWFkLHJhcGUscmFwaW5nLHJhcGlzdCxyZWN0dW0scmltam9iLHJpbW1pbmcsc2FkaXNtLHNhbnRvcnVtLHNjYXQsc2NobG9uZyxzY2lzc29yaW5nLHNlbWVuLHNleCxzZXhvLHNleHksc2hlbWFsZSxzaGliYXJpLHNoaXQsc2hpdGJsaW1wLHNoaXR0eSxzaG90YSxzaHJpbXBpbmcsc2tlZXQsc2xhbnRleWUsc2x1dCxzbXV0LHNuYXRjaCxzbm93YmFsbGluZyxzb2RvbWl6ZSxzb2RvbXksc3BpYyxzcGxvb2dlLHNwb29nZSxzcHVuayxzdHJhcG9uLHN0cmFwcGFkbyxzdWNrLHN1Y2tzLHN3YXN0aWthLHN3aW5nZXIsdGhyZWVzb21lLHRocm9hdGluZyx0aXQsdGl0cyx0aXR0aWVzLHRpdHR5LHRvcGxlc3MsdG9zc2VyLHRvd2VsaGVhZCx0cmFubnksdHJpYmFkaXNtLHR1YmdpcmwsdHVzaHksdHdhdCx0d2luayx0d2lua2llLHVuZHJlc3NpbmcsdXBza2lydCx1cm9waGlsaWEsdmFnaW5hLHZpYnJhdG9yLHZvcmFyZXBoaWxpYSx2b3lldXIsdnVsdmEsd2Fuayx3ZXRiYWNrLHh4eCx5YW9pLHlpZmZ5LHpvb3BoaWxpYQ==').split(',');
+const deLeet=t=>t.toLowerCase().replace(/[0@4]/g,m=>({'0':'o','@':'a','4':'a'}[m])).replace(/[1!|]/g,'i').replace(/3/g,'e').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/8/g,'b').replace(/9/g,'g');
+function nameProblem(n){if(!n)return'Type a nickname first.';if(n.length<2)return'Nicknames need at least 2 characters.';
+  const OKW=/dickens|dickson|dickinson|hancock|peacock|babcock|hitchcock|cockpit|cocktail|scunthorpe|sussex|essex|cassidy|assassin|classic|shitake|therapist|analyst|canal|titan|title|button|sextant|sextet|cucumber|document|circumstance|shell|scrap|grape|drape|matsui/g;
+  const flat=deLeet(n).replace(/[^a-z]/g,'').replace(OKW,''),squash=flat.replace(/(.)\1+/g,'$1'),words=deLeet(n).split(/[^a-z]+/);
+  const vars=[flat,squash,flat.replace(/v/g,'u'),squash.replace(/v/g,'u')];
+  if(BAD.some(w=>(w.length>=4&&vars.some(v=>v.includes(w)))||vars.includes(w)||words.includes(w)))return'Please pick a different nickname.';return''}
+const nameKey=n=>n.toLowerCase().replace(/[.#$\[\]\/\s]/g,'_');
+const claimed=()=>{try{return localStorage.getItem('pindrop:claimed')||''}catch(e){return''}};
+/* reserve a nickname so nobody else can use it; frees your old one */
+async function claimName(n){const{db,uid}=await fb();const k=nameKey(n);
+  const r=await db.ref('names/'+k).transaction(v=>v===null||v===uid?uid:undefined);if(!r.committed)return false;
+  const old=claimed();if(old&&nameKey(old)!==k)db.ref('names/'+nameKey(old)).transaction(v=>v===uid?null:undefined).catch(()=>{});
+  setName(n);try{localStorage.setItem('pindrop:claimed',n)}catch(e){}return true}
+async function pickName(raw,errEl){const n=cleanName(raw),bad=nameProblem(n);if(bad){errEl.textContent=bad;return null}
+  errEl.textContent='Checking…';try{if(await claimName(n)){errEl.textContent='';return n}errEl.textContent=`"${n}" is taken. Try another nickname.`;return null}
+  catch(e){errEl.textContent='Couldn\'t check the nickname. '+fbWhy(e);return null}}
 
 /* ---------- leaderboards ---------- */
 async function postScore(){if(!['daily','unlimited','toll'].includes(G.mode)||G.phase!=='done'||G.posted||!getName())return;
   G.posted=true;const name=getName(),mode=G.mode,score=total(),len=survived(),key=G.key;
   try{const{db,uid,TS}=await fb();
-    if(mode==='daily')await db.ref(`lb/daily/${key}/${uid}`).set({name,score,t:TS}).catch(()=>{});
-    if(mode==='unlimited')await db.ref(`lb/unl/${uid}`).transaction(v=>({name,games:((v&&v.games)||0)+1,total:((v&&v.total)||0)+score}));
-    if(mode==='toll')await db.ref(`lb/toll/${uid}`).transaction(v=>({name,best:Math.max((v&&v.best)||0,len)}));
+    if(claimed()!==name&&!(await claimName(name))){G.posted=false;setName('');return lbRow(`"${name}" is already taken. Pick another nickname.`)}
+    if(mode==='daily')await db.ref(`${LB}/daily/${key}/${uid}`).set({name,score,t:TS}).catch(()=>{});
+    if(mode==='unlimited')await db.ref(`${LB}/unl/${uid}`).transaction(v=>({name,games:((v&&v.games)||0)+1,total:((v&&v.total)||0)+score}));
+    if(mode==='toll')await db.ref(`${LB}/toll/${uid}`).transaction(v=>({name,best:Math.max((v&&v.best)||0,len)}));
     const el=$('#lbrow');if(el)el.innerHTML=`<p style="font-weight:800;margin:0">🏆 Posted to the leaderboard as ${esc(name)}. <button class="linkbtn" id="seeLb">See the leaderboard</button></p>`,$('#seeLb').onclick=()=>showBoard(mode)}
   catch(e){G.posted=false;const el=$('#lbrow');if(el){el.innerHTML=`<p class="err" style="margin:0">Couldn't reach the leaderboard. ${esc(fbWhy(e))}</p><button class="btn" id="lbRetry" style="margin-top:8px">Try again</button>`;$('#lbRetry').onclick=()=>{el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting…</p>';postScore()}}}}
-function lbRow(){const el=$('#lbrow');if(!el)return;
+function lbRow(msg){const el=$('#lbrow');if(!el)return;
   if(getName()){el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting to the leaderboard…</p>';postScore();return}
-  el.innerHTML=`<p style="font-weight:800;margin:0 0 6px">🏆 Put your score on the leaderboard</p><div class="row" style="margin:0"><input class="namein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="nm" maxlength="16" placeholder="Your nickname" style="flex:1;min-width:160px"><button class="btn go" id="nmok">Post</button></div>`;
-  $('#nmok').onclick=()=>{const n=cleanName($('#nm').value);if(!n)return $('#nm').focus();setName(n);el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting…</p>';postScore()}}
+  el.innerHTML=`<p style="font-weight:800;margin:0 0 6px">🏆 Put your score on the leaderboard</p><div class="row" style="margin:0"><input class="namein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="nm" maxlength="16" placeholder="Your nickname" style="flex:1;min-width:160px"><button class="btn go" id="nmok">Post</button></div><p class="err" id="nmerr" style="margin:6px 0 0">${esc(msg||'')}</p>`;
+  $('#nmok').onclick=async()=>{const n=await pickName($('#nm').value,$('#nmerr'));if(!n)return;el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting…</p>';postScore()}}
 let lbTab='daily';
 async function showBoard(tab){if(tab)lbTab=tab;
   const head=`<h2>Leaderboards</h2><div class="tabs" role="tablist">${[['daily','Daily'],['unlimited','Unlimited'],['toll','Toll Road']].map(([k,t])=>`<button role="tab" data-t="${k}" aria-selected="${k===lbTab}">${t}</button>`).join('')}</div>`;
@@ -9859,18 +9882,18 @@ async function showBoard(tab){if(tab)lbTab=tab;
   const paint=body=>{$('#panel').innerHTML=head+body+foot;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showBoard(b.dataset.t));$('#close').onclick=closeSheet;$('#chgName').onclick=nameSheet};
   paint('<p style="font-weight:800;color:var(--muted)">Loading…</p>');openSheet();
   try{const{db,uid}=await fb();let rows=[],note='';
-    if(lbTab==='daily'){const v=(await db.ref('lb/daily/'+today()).once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.score,txt:x.score})).sort((a,b)=>b.val-a.val);note=`Today's Daily #${puzzleNo(today())}. Everyone gets one try.`}
-    if(lbTab==='unlimited'){const v=(await db.ref('lb/unl').once('value')).val()||{};const all=Object.entries(v).map(([u,x])=>({u,name:x.name,games:x.games,val:Math.round(x.total/x.games)}));
+    if(lbTab==='daily'){const v=(await db.ref(LB+'/daily/'+today()).once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.score,txt:x.score})).sort((a,b)=>b.val-a.val);note=`Today's Daily #${puzzleNo(today())}. Everyone gets one try.`}
+    if(lbTab==='unlimited'){const v=(await db.ref(LB+'/unl').once('value')).val()||{};const all=Object.entries(v).map(([u,x])=>({u,name:x.name,games:x.games,val:Math.round(x.total/x.games)}));
       rows=all.sort((a,b)=>b.val-a.val).map(x=>({...x,txt:`${x.val} avg · ${x.games} game${x.games===1?'':'s'}`}));
       note='Highest average score per game.'}
-    if(lbTab==='toll'){const v=(await db.ref('lb/toll').once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.best,txt:x.best+' guesses'})).sort((a,b)=>b.val-a.val);note='Longest Toll Road run.'}
+    if(lbTab==='toll'){const v=(await db.ref(LB+'/toll').once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.best,txt:x.best+' guesses'})).sort((a,b)=>b.val-a.val);note='Longest Toll Road run.'}
     const body=`<p style="margin:0 0 8px;font-weight:700;color:var(--muted)">${esc(note)}</p>`+(rows.length?`<table><tbody>${rows.slice(0,50).map((r,i)=>`<tr class="${r.u===uid?'me':''}"><td style="width:42px;font-weight:800">${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td style="font-weight:800">${esc(r.name)}${r.u===uid?' (you)':''}</td><td class="n" style="font-weight:800">${esc(r.txt)}</td></tr>`).join('')}</tbody></table>`:'<p>No scores yet. Be the first!</p>');
     paint(body)}
   catch(e){paint(`<p class="err">Couldn't load the leaderboard. ${esc(fbWhy(e))}</p>`)}}
 function nameSheet(after){const cur0=getName();
-  $('#panel').innerHTML=`<h2>Your nickname</h2><p>Shown on leaderboards and in online games. Up to 16 characters.</p><input class="namein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="nm" maxlength="16" value="${esc(cur0)}" placeholder="Nickname"><div class="row"><button class="btn go" id="nmok">Save</button><button class="btn" id="close">Cancel</button></div>`;
+  $('#panel').innerHTML=`<h2>Your nickname</h2><p>Shown on leaderboards and in online games. Up to 16 characters.</p><input class="namein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="nm" maxlength="16" value="${esc(cur0)}" placeholder="Nickname"><p class="err" id="nmerr" style="margin:6px 0 0"></p><div class="row"><button class="btn go" id="nmok">Save</button><button class="btn" id="close">Cancel</button></div>`;
   $('#nm').focus();$('#close').onclick=closeSheet;
-  $('#nmok').onclick=()=>{const n=cleanName($('#nm').value);if(!n)return $('#nm').focus();setName(n);if(after)after();else showBoard()};openSheet()}
+  $('#nmok').onclick=async()=>{const n=await pickName($('#nm').value,$('#nmerr'));if(!n)return;if(after)after();else showBoard()};openSheet()}
 
 /* ---------- multiplayer: shared pieces ---------- */
 function showCover(color,title,sub,btn,fn){const c=$('#cover');c.style.setProperty('--pc',color);
@@ -9923,7 +9946,8 @@ function localSheet(){const names=(()=>{try{return JSON.parse(localStorage.getIt
     document.querySelectorAll('#pl input').forEach(x=>x.oninput=()=>list[+x.dataset.i]=x.value);
     document.querySelectorAll('#pl [data-x]').forEach(x=>x.onclick=()=>{list.splice(+x.dataset.x,1);draw()});
     $('#addP')&&($('#addP').onclick=()=>{list.push('Player '+(list.length+1));draw()});$('#close').onclick=closeSheet;
-    $('#goL').onclick=()=>{const ps=list.map((n,i)=>({id:'p'+i,name:cleanName(n)||'Player '+(i+1),color:PCOL[i]}));try{localStorage.setItem('pindrop:local',JSON.stringify(ps.map(p=>p.name)))}catch(e){}closeSheet();start('local',{players:ps})}};
+    $('#goL').onclick=()=>{const badI=list.findIndex(n=>cleanName(n)&&nameProblem(cleanName(n)));if(badI>=0){const x=document.querySelector(`#pl input[data-i="${badI}"]`);x.focus();x.style.borderColor='var(--coral)';return}
+      const ps=list.map((n,i)=>({id:'p'+i,name:cleanName(n)||'Player '+(i+1),color:PCOL[i]}));try{localStorage.setItem('pindrop:local',JSON.stringify(ps.map(p=>p.name)))}catch(e){}closeSheet();start('local',{players:ps})}};
   draw();openSheet()}
 function localPass(){const p=G.players[G.turn];G.phase='pass';pin=null;answer=null;extra=[];redraw();mHud();$('#bar').innerHTML='<p>Pass the phone…</p>';
   showCover(p.color,`${p.name}'s turn`,G.turn===0&&G.idx===0?'Everyone else, look away!':'Pass the phone. No peeking at the screen!',`I'm ${p.name}, let's go`,()=>{hideCover();G.phase='aim';resetView(true);mHud();mBar()})}
@@ -9939,14 +9963,14 @@ function mNext(){$('#roast').classList.remove('show');
 let room=null,roomRef=null,tickT=0,presence=null;
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function onlineSheet(code){const draw=(msg)=>{$('#panel').innerHTML=`<h2>Online game</h2>
-    <label style="font-weight:800">Your nickname<input class="namein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="nm" maxlength="16" value="${esc(getName())}" placeholder="Nickname" style="margin-top:4px"></label>
+    <label style="font-weight:800">Your nickname<input class="namein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="nm" maxlength="16" value="${esc(getName())}" placeholder="Nickname" style="margin-top:4px"></label><p class="err" id="nmerr" style="margin:4px 0 0"></p>
     <h3>Join a friend's game</h3><div class="row" style="margin-top:0"><input class="namein" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="cd" maxlength="4" value="${esc(code||'')}" placeholder="CODE" style="flex:1;min-width:120px;text-transform:uppercase;font-family:'Lilita One';font-size:22px;letter-spacing:4px"><button class="btn go" id="join">Join</button></div>
     <h3>Or start a new one</h3><button class="btn go" id="create" style="background:var(--violet)">Create game</button>
     ${msg?`<p class="err">${esc(msg)}</p>`:''}<div class="row"><button class="btn" id="close">Cancel</button></div>`;
     $('#close').onclick=closeSheet;
-    const nameOk=()=>{const n=cleanName($('#nm').value);if(!n){$('#nm').focus();return false}setName(n);return true};
-    $('#create').onclick=async()=>{if(!nameOk())return;$('#create').disabled=true;$('#create').textContent='Creating…';try{await createRoom()}catch(e){draw('Couldn\'t create a game. '+fbWhy(e))}};
-    $('#join').onclick=async()=>{if(!nameOk())return;const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return draw('Codes are 4 letters or numbers.');$('#join').disabled=true;try{const m=await joinRoom(c);if(m)draw(m)}catch(e){draw('Couldn\'t join. '+fbWhy(e))}}};
+    const nameOk=async()=>{if(cleanName($('#nm').value)===claimed()&&claimed())return true;return !!(await pickName($('#nm').value,$('#nmerr')))};
+    $('#create').onclick=async()=>{if(!(await nameOk()))return;$('#create').disabled=true;$('#create').textContent='Creating…';try{await createRoom()}catch(e){draw('Couldn\'t create a game. '+fbWhy(e))}};
+    $('#join').onclick=async()=>{if(!(await nameOk()))return;const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return draw('Codes are 4 letters or numbers.');$('#join').disabled=true;try{const m=await joinRoom(c);if(m)draw(m)}catch(e){draw('Couldn\'t join. '+fbWhy(e))}}};
   draw();openSheet();fb().catch(()=>{})}
 async function createRoom(){const{db,uid,TS}=await fb();let code;
   for(let i=0;i<8;i++){code=Array.from({length:4},()=>CODECH[Math.floor(rnd()*CODECH.length)]).join('');
