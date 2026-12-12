@@ -10059,18 +10059,35 @@ function hostAgain(){fb().then(({TS})=>roomRef.update({state:'lobby',round:0,gue
 let choice='daily';try{choice=localStorage.getItem('pindrop:last')||'daily'}catch(e){}
 if(!['daily','unlimited','toll'].includes(choice))choice='daily';
 let homeTab='solo',mchoice='online';
+function soloModes(){const k=today(),d=store.daily[k],n=d?d.rounds.length:0,sc=d?d.rounds.reduce((a,r)=>a+r.pts,0):0;
+  return[['daily','Daily #'+puzzleNo(k),'Five cities from around the world. Same puzzle for everyone today.',n>=5?`Done today · ${sc} pts`:n?`Round ${n+1} of 5 · keep going`:streak()?`${streak()}-day streak`:'New puzzle ready','#ff5b4a'],
+    ['unlimited','Unlimited','A fresh random five, as many times as you like.',store.unl.best?`Best ${store.unl.best} / 1000`:'Practice anytime','#3fa7ff'],
+    ['toll','Toll Road','Endless run. Every guess pays a rising toll. How long can you last?',store.toll.best?`Best run ${store.toll.best} guesses`:'Survival mode','#12b886']]}
+/* tapping Daily / Unlimited / Toll Road at the top opens this: difficulty, leaderboard, start */
+function modeSheet(m){const [id,t,dsc,st,c]=soloModes().find(x=>x[0]===m),d=store.daily[today()],n=d?d.rounds.length:0;
+  const inGame=G.mode===m&&!['done','home'].includes(G.phase);
+  const go=m==='daily'?(n>=5?'See today\'s results':n?'Continue':'Start'):inGame?'Start a new game':'Start';
+  $('#panel').innerHTML=`<div style="border-top:8px solid ${c};margin:-22px calc(-1*clamp(16px,4vw,28px)) 14px;border-radius:22px 22px 0 0"></div>
+    <h2>${esc(t)}</h2><p style="font-weight:700">${esc(dsc)}</p><p style="font-weight:800;color:var(--muted);margin-top:0">${esc(st)}</p>
+    ${m==='daily'?'<p style="font-weight:700;color:var(--muted)">The Daily is always on Normal, so everyone plays the same puzzle the same way.</p>':`<h3>Difficulty</h3><div class="tabs" id="msd">${DIFFS.map(([k2,t2])=>`<button data-d="${k2}" aria-selected="${k2===DIFF}">${t2}</button>`).join('')}</div><p style="margin:0;font-weight:700;color:var(--muted)">${esc(DIFFS.find(x=>x[0]===DIFF)[2])}</p>`}
+    <div class="row" style="margin-top:16px"><button class="btn go" id="msGo" style="background:${c}">${go}</button><button class="btn" id="msLb">🏆 Leaderboard</button>${inGame?'<button class="btn" id="close">Keep playing</button>':'<button class="btn" id="close">Close</button>'}</div>`;
+  document.querySelectorAll('#msd button').forEach(b=>b.onclick=()=>{DIFF=b.dataset.d;try{localStorage.setItem('pindrop:diff',DIFF)}catch(e){}modeSheet(m)});
+  $('#msGo').onclick=()=>{closeSheet();goMode(m)};
+  $('#msLb').onclick=()=>{lbDiff=m==='daily'?'normal':DIFF;showBoard(m)};
+  $('#close').onclick=closeSheet;openSheet()}
+document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',e=>{if(a.dataset.m==='multi')return;e.preventDefault();modeSheet(a.dataset.m)}));
 function renderHome(){
-  $('#diff').innerHTML=DIFFS.map(([k,t])=>`<button data-d="${k}" aria-selected="${k===DIFF}">${t}</button>`).join('');$('#diffNote').textContent=homeTab==='solo'&&choice==='daily'?'The Daily is always Normal, so everyone plays the same puzzle the same way.':DIFFS.find(x=>x[0]===DIFF)[2]+(homeTab==='multi'?' (online games use the host\'s pick)':'');
+  $('#who').style.display=homeTab==='multi'?'none':'';   /* the multiplayer screen only shows multiplayer options */
+  $('#diff').innerHTML=DIFFS.map(([k,t])=>`<button data-d="${k}" aria-selected="${k===DIFF}">${t}</button>`).join('');$('.diffrow').style.display=homeTab==='solo'&&choice==='daily'?'none':'';   /* the Daily is always Normal, so no switch there */
+  $('#diffNote').textContent=DIFFS.find(x=>x[0]===DIFF)[2]+(homeTab==='multi'?' (online games use the host\'s pick)':'');
   document.querySelectorAll('#diff button').forEach(b=>b.onclick=()=>{DIFF=b.dataset.d;try{localStorage.setItem('pindrop:diff',DIFF)}catch(e){}renderHome()});
   document.querySelectorAll('#who button').forEach(b=>{b.setAttribute('aria-selected',b.dataset.w===homeTab);b.onclick=()=>{homeTab=b.dataset.w;renderHome()}});
   if(homeTab==='multi'){const M=[['online','Online','Play with friends on their own phones. Create a game and share the code.','Same cities, same time','#7c5cff'],['local','Local','Pass one phone around. Everyone guesses in secret, then the pins are revealed.','2–8 players, one device','#ff9f1c']];
     $('#modes').innerHTML=M.map(([id,t,dsc,st,c])=>`<button class="mode" role="radio" data-id="${id}" style="--mc:${c}" aria-checked="${id===mchoice}"><b>${t}</b><span>${dsc}</span><em>${st}</em></button>`).join('');
     $('#modes').style.gridTemplateColumns='repeat(2,minmax(0,1fr))';$('#go').textContent=mchoice==='online'?'Create or join a game':'Set up players';
     document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{mchoice=b.dataset.id;renderHome()});return}
-  $('#modes').style.gridTemplateColumns='';const k=today(),d=store.daily[k],n=d?d.rounds.length:0,sc=d?d.rounds.reduce((a,r)=>a+r.pts,0):0;
-  const M=[['daily','Daily #'+puzzleNo(k),'Five cities from around the world. Same puzzle for everyone today.',n>=5?`Done today · ${sc} pts`:n?`Round ${n+1} of 5 · keep going`:streak()?`${streak()}-day streak`:'New puzzle ready','#ff5b4a'],
-    ['unlimited','Unlimited','A fresh random five, as many times as you like.',store.unl.best?`Best ${store.unl.best} / 1000`:'Practice anytime','#3fa7ff'],
-    ['toll','Toll Road','Endless run. Every guess pays a rising toll. How long can you last?',store.toll.best?`Best run ${store.toll.best} guesses`:'Survival mode','#12b886']];
+  $('#modes').style.gridTemplateColumns='';const k=today(),d=store.daily[k],n=d?d.rounds.length:0;
+  const M=soloModes();
   $('#modes').innerHTML=M.map(([id,t,dsc,st,c])=>`<button class="mode" role="radio" data-id="${id}" style="--mc:${c}" aria-checked="${id===choice}"><b>${t}</b><span>${dsc}</span><em>${st}</em></button>`).join('');
   $('#go').textContent=choice==='daily'&&n>=5?'See today\'s results':choice==='daily'&&n?'Continue':'Start';
   document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{choice=b.dataset.id;renderHome()})}
