@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pindrop</title>
-<meta name="claude:search" content="Pindrop is a daily geography guessing game: you get five cities from around the world and tap where each one is on a spinning 3D satellite globe floating in a starry sky with the Milky Way. Closer taps score more, later rounds count double or triple, and you get a colorful emoji score to share. It also has an unlimited mode and Toll Road, an endless survival mode where each guess costs more points. A start screen lets you pick a mode before playing. Similar to Wordle-style daily map games and GeoGuessr.">
+<meta name="claude:search" content="Pindrop is a daily geography guessing game: you get five cities from around the world and tap where each one is on a spinning 3D satellite globe floating in a starry sky with the Milky Way. Closer taps score more, later rounds count double or triple, and you get a colorful emoji score to share. It also has an unlimited mode and Toll Road, an endless survival mode where each guess costs more points. A start screen lets you pick single player or multiplayer: online games with a join code, or pass-and-play on one phone. Leaderboards rank the Daily, Unlimited averages and Toll Road runs. Similar to Wordle-style daily map games and GeoGuessr.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
@@ -41,8 +41,11 @@ nav a[aria-current=page]{color:#fff}
 nav a[data-m=daily][aria-current=page]{background:var(--coral)}
 nav a[data-m=unlimited][aria-current=page]{background:var(--sky)}
 nav a[data-m=toll][aria-current=page]{background:var(--jade)}
+nav a[data-m=multi][aria-current=page]{background:var(--violet)}
+nav .sm{display:none}
+.lbbtn{background:var(--sun);color:var(--ink);font-family:Nunito;font-size:20px}
 .info{width:44px;padding:0;font-family:"Lilita One";font-size:20px;background:var(--violet);color:#fff;box-shadow:0 3px 0 var(--ink)}
-@media(max-width:600px){nav{order:3;margin-left:0;width:100%;justify-content:space-between}nav a{padding:8px 10px;flex:1;justify-content:center}.logo{font-size:26px}.info{margin-left:auto}}
+@media(max-width:600px){nav{order:3;margin-left:0;width:100%;justify-content:space-between}nav a{padding:8px 6px;flex:1;justify-content:center;font-size:14px}nav .lg{display:none}nav .sm{display:inline}.logo{font-size:26px}.lbbtn{margin-left:auto}}
 </style>
 <header>
   <a class="logo" href="#home" aria-label="Pindrop home"><svg viewBox="0 0 28 34" aria-hidden="true"><path d="M14 33C14 33 2 19 2 12a12 12 0 0 1 24 0c0 7-12 21-12 21z" fill="#ff5b4a" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="12" r="4.5" fill="#ffd447" stroke="currentColor" stroke-width="1.5"/></svg><span>Pin</span><span>drop</span></a>
@@ -50,7 +53,9 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
     <a href="#daily" data-m="daily">Daily</a>
     <a href="#unlimited" data-m="unlimited">Unlimited</a>
     <a href="#toll" data-m="toll">Toll Road</a>
+    <a href="#multi" data-m="multi"><span class="lg">Multiplayer</span><span class="sm">Multi</span></a>
   </nav>
+  <button class="btn info lbbtn" id="lbBtn" aria-label="Leaderboards">🏆</button>
   <button class="btn info" id="infoBtn" aria-label="How scoring works">?</button>
 </header>
 
@@ -99,7 +104,21 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
 .mode[aria-checked=true]{background:var(--mc);color:#fff;box-shadow:0 5px 0 var(--ink);transform:translateY(-3px)}
 .mode[aria-checked=true] em{color:#fff}
 .startbtn{margin-top:18px;min-width:200px;min-height:54px;font-size:20px}
-@media(max-width:600px){.modes{grid-template-columns:minmax(0,1fr);gap:8px}.mode{padding:10px 14px}.mode span{display:none}.mode em{padding-top:0}.homecard{padding:18px 14px}.sub{margin-bottom:12px}.startbtn{margin-top:14px}}
+.seg{display:inline-flex;background:var(--bg);border:2px solid var(--ink);border-radius:999px;padding:3px;margin-bottom:14px}
+.seg button{border:0;background:none;border-radius:999px;min-height:40px;padding:0 16px;font-weight:800}
+.seg button[aria-selected=true]{background:var(--ink);color:var(--card)}
+.homelinks{margin:12px 0 0}.linkbtn{border:0;background:none;font-weight:800;text-decoration:underline;min-height:40px}
+.cover{position:absolute;inset:0;display:none;place-items:center;z-index:4;background:var(--pc,#7c5cff);text-align:center;padding:20px}
+.cover.show{display:grid}.cover h2{font-size:clamp(34px,7vw,56px);color:#fff;text-shadow:0 3px 0 #13232b}.cover p{color:#fff;font-weight:800;margin:8px 0 18px}
+.mrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.mrow span{flex:none;display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px;background:var(--bg);border-radius:999px;padding:4px 10px 4px 6px;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid #13232b;flex:none;display:inline-block}
+.namein{width:100%;min-height:46px;border:2px solid var(--ink);border-radius:12px;padding:0 12px;font:700 16px Nunito;background:var(--card);color:var(--ink)}
+.code{font-family:"Lilita One";font-size:54px;letter-spacing:6px;line-height:1}
+.plist{list-style:none;padding:0;margin:10px 0}.plist li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-weight:800}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1;min-height:42px;border:2px solid var(--ink);border-radius:12px;background:var(--card);font-weight:800}.tabs button[aria-selected=true]{background:var(--ink);color:var(--card)}
+tr.me td{background:light-dark(#fff3c4,#3a3460)}
+.err{color:var(--coral);font-weight:800}
+@media(max-width:600px){.modes{grid-template-columns:minmax(0,1fr)!important;gap:8px}.mode{padding:10px 14px}.mode span{display:none}.mode em{padding-top:0}.homecard{padding:18px 14px}.sub{margin-bottom:12px}.startbtn{margin-top:14px}}
 .roast{position:absolute;left:50%;top:24%;transform:translate(-50%,-10px) scale(.9);width:min(420px,calc(100% - 40px));opacity:0;pointer-events:none;transition:opacity .25s,transform .25s cubic-bezier(.3,1.6,.5,1);text-align:center;z-index:3}
 .roast.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;cursor:pointer}
 .roast .rc{border:3px solid var(--ink);border-radius:20px;padding:14px 18px;box-shadow:0 6px 0 var(--ink);position:relative;overflow:hidden}
@@ -130,12 +149,15 @@ nav a[data-m=toll][aria-current=page]{background:var(--jade)}
   <div class="hint"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
   <div class="card bar" id="bar"></div>
   <div class="roast" id="roast" role="status" aria-live="polite"></div>
+  <div class="cover" id="cover"></div>
   <div class="home" id="home">
     <div class="homecard">
       <h1>Where in the world?</h1>
       <p class="sub">Tap the globe to find each place. Closer pins score more.</p>
+      <div class="seg" id="who" role="tablist"><button role="tab" data-w="solo">Single player</button><button role="tab" data-w="multi">Multiplayer</button></div>
       <div class="modes" id="modes" role="radiogroup" aria-label="Game mode"></div>
       <button class="btn go startbtn" id="go">Start</button>
+      <p class="homelinks"><button class="linkbtn" id="homeLb">🏆 Leaderboards</button></p>
     </div>
   </div>
   <div class="loading" id="loading">Loading Earth… <span id="prog"></span></div>
@@ -175,9 +197,10 @@ pre.share{background:#13232b;color:#fffaf0;border-radius:14px;padding:12px 14px;
 {
 /* ---------- SETTINGS: change the rules here ---------- */
 const MULT=[1,1,2,3,3];                 // daily/unlimited round multipliers (max 1,000)
-const FULL_KM=22, ZERO_KM=16250, CURVE=3.4;   // 100 pts within 22 km, ~81 at 1,000 km, 0 past 16,250 km
-const FAR_KM=Math.PI*6371;   // ~20,015 km: the far side of the planet
-const baseScore=km=>km<=FULL_KM?100:km>=ZERO_KM?-Math.min(100,Math.round(100*(km-ZERO_KM)/(FAR_KM-ZERO_KM))):Math.round(100*Math.pow(1-(km-FULL_KM)/(ZERO_KM-FULL_KM),CURVE));   // past 16,250 km you lose points, down to -100 on the exact opposite side of Earth
+const FULL_KM=22, CURVE=2.04;   // 100 pts within 22 km, ~81 at 1,000 km
+const FAR_KM=Math.PI*6371, ZERO_KM=FAR_KM/2;   // ~20,015 km is the exact opposite side of Earth; ~10,008 km (a quarter of the way around) is zero
+const posScore=km=>km<=FULL_KM?100:km>=ZERO_KM?0:Math.round(100*Math.pow(1-(km-FULL_KM)/(ZERO_KM-FULL_KM),CURVE));
+const baseScore=km=>km<=ZERO_KM?posScore(km):-posScore(FAR_KM-km);   // past a quarter of the world you lose points, a mirror image of the positive side, down to -100 at the opposite point
 const tollCost=n=>n>=20?95:Math.round(95-45*Math.pow(1-(n-1)/19,2.343)); // Toll Road: 50 on guess 1, 85 by guess 10, capped at 95 from guess 20
 const tollTier=n=>Math.min(5,1+Math.floor((n-1)/3));            // Toll Road difficulty ramps every 3 guesses
 const LAUNCH=Date.UTC(2026,11,10);      // puzzle #1
@@ -920,6 +943,10 @@ function drawOverlay(){octx.setTransform(dpr,0,0,dpr,0,0);octx.clearRect(0,0,W,H
     const g=octx.createLinearGradient(...(pts[0]||[0,0]).slice(0,2),...(pts[80]||[W,H]).slice(0,2));g.addColorStop(0,'#ff5b4a');g.addColorStop(1,'#ffd447');
     octx.strokeStyle=g;octx.lineWidth=3.5;octx.lineCap='round';octx.setLineDash([2,8]);octx.beginPath();let on=false;
     for(const q of pts){if(!q){on=false;continue}on?octx.lineTo(q[0],q[1]):octx.moveTo(q[0],q[1]);on=true}octx.stroke();octx.setLineDash([])}
+  if(answer)for(const e of extra){const th=d3.geoDistance(e.ll,answer),ip=d3.geoInterpolate(e.ll,answer),lift=Math.min(.35,2*Math.sin(th/2)*.22),pts=[];
+    for(let i=0;i<=60;i++){const t=i/60,ll=ip(t),v=toVec(ll[0],ll[1],1+lift*Math.sin(Math.PI*t)+.002);pts.push(hidden(v)?null:proj(v))}
+    octx.strokeStyle=e.c;octx.lineWidth=3;octx.setLineDash([2,8]);octx.beginPath();let on=false;for(const q of pts){if(!q){on=false;continue}on?octx.lineTo(q[0],q[1]):octx.moveTo(q[0],q[1]);on=true}octx.stroke();octx.setLineDash([])}
+  for(const e of extra){const v=toVec(e.ll[0],e.ll[1]);if(!hidden(v.clone().multiplyScalar(1.001))){const q=proj(v);drawPin(q,e.c);octx.font='800 12px Nunito';octx.textAlign='center';octx.lineWidth=3;octx.strokeStyle='#13232b';octx.strokeText(e.label,q[0],q[1]-40);octx.fillStyle='#fff';octx.fillText(e.label,q[0],q[1]-40)}}
   if(pin){const v=toVec(pin[0],pin[1]);if(!hidden(v.clone().multiplyScalar(1.001)))drawPin(proj(v),'#ff5b4a')}
   if(answer){const v=toVec(answer[0],answer[1]);if(!hidden(v.clone().multiplyScalar(1.001)))drawPin(proj(v),'#ffd447')}}
 function drawPin([x,y],c){octx.beginPath();octx.ellipse(x,y,7,3,0,0,7);octx.fillStyle='rgba(0,0,0,.45)';octx.fill();
@@ -970,10 +997,10 @@ const S2_TILES='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/defau
 const S2_CREDIT='<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless - https://s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024)';
 const MB_MAXZ=()=>18;   // no practical zoom limit in any mode (imagery is sharpest up to about zoom 13)
 const START_Z=1.3;
-let ENG=null,map=null,mkPin=null,mkAns=null;
+let ENG=null,map=null,mkPin=null,mkAns=null,mkExtra=[];
 const EMPTY={type:'FeatureCollection',features:[]};
-function pinEl(c){const d=document.createElement('div');d.className='pinmk';
-  d.innerHTML=`<svg width="30" height="40" viewBox="-2 -2 32 42" aria-hidden="true"><ellipse cx="14" cy="36" rx="7" ry="3" fill="rgba(0,0,0,.45)"/><path d="M14 35C11 27 3 21 3 13a11 11 0 0 1 22 0c0 8-8 14-11 22z" fill="${c}" stroke="#13232b" stroke-width="2.2"/><circle cx="14" cy="13" r="4" fill="#fffaf0" stroke="#13232b" stroke-width="2"/></svg>`;return d}
+function pinEl(c,label){const d=document.createElement('div');d.className='pinmk';if(label){const t=document.createElement('div');t.textContent=label;t.style.cssText='font:800 12px Nunito,sans-serif;color:#fff;text-shadow:0 0 3px #13232b,0 0 3px #13232b;text-align:center;white-space:nowrap;margin-bottom:-2px';d.append(t)}
+  d.insertAdjacentHTML('beforeend',`<svg width="30" height="40" viewBox="-2 -2 32 42" aria-hidden="true"><ellipse cx="14" cy="36" rx="7" ry="3" fill="rgba(0,0,0,.45)"/><path d="M14 35C11 27 3 21 3 13a11 11 0 0 1 22 0c0 8-8 14-11 22z" fill="${c}" stroke="#13232b" stroke-width="2.2"/><circle cx="14" cy="13" r="4" fill="#fffaf0" stroke="#13232b" stroke-width="2"/></svg>`);return d}
 function arcCoords(a,b){const ip=d3.geoInterpolate(a,b),out=[];let prev=null;
   for(let i=0;i<=128;i++){let[lon,lat]=ip(i/128);if(prev!==null){while(lon-prev>180)lon-=360;while(lon-prev<-180)lon+=360}prev=lon;out.push([lon,lat])}return out}
 function useThree(){if(ENG==='three')return;ENG='three';
@@ -1008,10 +1035,14 @@ function useMap(){
 function redraw(){if(ENG!=='map'){dirty=true;return}if(!map)return;
   const put=(mk,ll,c)=>{if(!ll){if(mk)mk.remove();return null}if(!mk)mk=new maplibregl.Marker({element:pinEl(c),anchor:'bottom'});mk.setLngLat(ll).addTo(map);return mk};
   mkPin=put(mkPin,pin,'#ff5b4a');mkAns=put(mkAns,answer,'#ffd447');
-  const src=map.getSource('arc');if(src)src.setData(pin&&answer?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:arcCoords(pin,answer)}}:EMPTY)}
+  mkExtra.forEach(m=>m.remove());mkExtra=extra.map(e=>new maplibregl.Marker({element:pinEl(e.c,e.label),anchor:'bottom'}).setLngLat(e.ll).addTo(map));
+  const from=[pin,...extra.map(e=>e.ll)].filter(Boolean);
+  const src=map.getSource('arc');if(src)src.setData(answer&&from.length?{type:'FeatureCollection',features:from.map(f=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:arcCoords(f,answer)}}))}:EMPTY)}
 function resetView(fly){if(ENG!=='map'){fly?flyTo([cam.lon,cam.lat],START_ALT,800):setAlt(START_ALT);return}
   if(!map)return;map.setMaxZoom(MB_MAXZ());map.easeTo({zoom:START_Z,duration:fly?900:600})}
-function revealView(){const th=d3.geoDistance(pin,answer),mid=d3.geoInterpolate(pin,answer)(.5);
+function revealView(){const pts=[pin,...extra.map(e=>e.ll)].filter(Boolean);if(!pts.length||!answer)return;
+  const far=pts.reduce((a,b)=>d3.geoDistance(b,answer)>d3.geoDistance(a,answer)?b:a);   /* frame the farthest guess */
+  const th=d3.geoDistance(far,answer),mid=d3.geoInterpolate(far,answer)(.5);
   /* zoom so the guess-to-answer line is about the same size on screen every time */
   if(ENG!=='map'){const chord=2*Math.sin(th/2),D=Math.cos(th/2)+chord*focal()/(REVEAL_SHARE*Math.min(W,H));flyTo(mid,Math.max(minAlt(),Math.min(MAX_ALT,D-1)));return}
   if(!map)return;const r=$('#mb').getBoundingClientRect(),mpp=Math.max(1,th*6371000/(REVEAL_SHARE*Math.min(r.width,r.height)));
@@ -1020,10 +1051,11 @@ $('#zin').onclick=()=>ENG==='map'&&map?map.zoomIn():setAlt(tgt.alt/1.8);
 $('#zout').onclick=()=>ENG==='map'&&map?map.zoomOut():setAlt(tgt.alt*1.8);
 
 /* ---------- game state ---------- */
-let G={},pin=null,answer=null;
-function start(mode){closeSheet();pin=null;answer=null;redraw();
+let G={},pin=null,answer=null,extra=[];   // extra: other players' pins {ll,c,label}
+function start(mode,opt){if(G.mode==='online'&&mode!=='online')leaveRoom();closeSheet();pin=null;answer=null;extra=[];hideCover();redraw();
   $('#stage').classList.toggle('is-home',mode==='home');
-  if(mode==='home'){G={mode:'home',phase:'home'};document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));resetView();renderHome();return}
+  if(mode==='home'){G={mode:'home',phase:'home'};if(opt&&opt.tab)homeTab=opt.tab;document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.m==='multi'&&homeTab==='multi')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});resetView();renderHome();return}
+  if(mode==='local'||mode==='online')return startMulti(mode,opt);
   try{localStorage.setItem('pindrop:last',mode)}catch(e){}
   G={mode,phase:'aim',idx:0,rounds:[],bank:0};
   if(mode==='daily'){G.key=today();G.locs=fiveSet(rngFrom('pindrop-'+G.key),true);const s=store.daily[G.key];
@@ -1045,7 +1077,7 @@ const subline=l=>l.name===l.country.split(' (')[0]?(SAME[l.name]||'Capital of '+
 let mini=false;try{mini=localStorage.getItem('pindrop:mini')==='1'}catch(e){}
 let lastKey='';
 $('#prompt').addEventListener('click',()=>{mini=!mini;try{localStorage.setItem('pindrop:mini',mini?'1':'0')}catch(e){}renderHud()});
-function renderHud(){const l=cur(),p=$('#prompt'),s=$('#score');
+function renderHud(){if(G.multi)return mHud();const l=cur(),p=$('#prompt'),s=$('#score');
   const dots=G.mode==='toll'?'':`<div class="dots">${[0,1,2,3,4].map(i=>`<i style="background:${G.rounds[i]?grade(G.rounds[i].base)[1]:i===G.idx&&G.phase!=='done'?ROUND_COL[i]+'66':''}"></i>`).join('')}</div>`;
   p.style.setProperty('--rc',G.mode==='toll'?'#12b886':ROUND_COL[Math.min(G.idx,4)]);
   if(G.phase==='done'||!l){p.innerHTML=`<small>${G.mode==='toll'?'Toll Road':'Finished'}</small><div class="big">${G.mode==='toll'?'Run over':'Nice work'}</div>${dots}`}
@@ -1056,7 +1088,7 @@ function renderHud(){const l=cur(),p=$('#prompt'),s=$('#score');
     if(key!==lastKey){p.classList.remove('pulse');void p.offsetWidth;p.classList.add('pulse')}}else p.setAttribute('aria-label','Hide the place card');
   lastKey=key;
   s.innerHTML=G.mode==='toll'?`<small>Bank</small><div class="big">${G.bank}</div>`:`<small>Score</small><div class="big">${total()}</div>`}
-function renderBar(){const b=$('#bar');
+function renderBar(){if(G.multi)return mBar();const b=$('#bar');
   if(G.phase==='aim')b.innerHTML=`<p>${pin?'Happy with it? Tap again to move your pin.':'Drag to spin · pinch or scroll to zoom · tap to drop a pin'}</p><button class="btn go" id="ok" ${pin?'':'disabled'}>Lock it in</button>`;
   else if(G.phase==='reveal'){const r=G.rounds.at(-1),last=G.mode==='toll'?G.bank<0:G.idx===4;
     const math=G.mode==='toll'?`${r.base>=0?'+':''}${r.base} − ${r.cost} toll = <b>${r.base-r.cost>=0?'+':''}${r.base-r.cost}</b>`:`${r.base} × ${MULT[G.idx]} = <b>${r.pts}</b>`;
@@ -1069,21 +1101,21 @@ const ROAST_MILD=[["Bold guess.","Wrong, but bold."],["Did you spin the globe an
 const ROAST_SAVAGE=[["NEGATIVE points.","You didn't just miss {city}, you un-found it."],["That's not a guess.","That's a cry for help."],["You owe the game points now.","Pay up."],["Tapping with your elbow would've gone better.",""],["Scientists will study this guess.","For all the wrong reasons."],["Your sense of direction filed for bankruptcy.",""],["{city} is that way →","No, the OTHER way. All of the other way."],["Impressively, historically wrong.","{km} of pure confidence."],["Did you hold the map upside down?","And then the globe? And then your phone?"],["A random tap had better odds.","A blindfolded random tap."]];
 const LEGEND=[["PERFECTLY BAD!","The exact opposite side of the world from {city}. Legendary."],["−100. FLAWLESS.","You found the single farthest spot from {city}. That takes real skill."],["ANTIPODE ACHIEVED!","Magellan would be proud. Confused, but proud."],["A masterpiece of failure.","Frame this one. It may never happen again."]];
 let roastT=0;
-function roast(base,l,km){const el=$('#roast');let kind,set;
+function roast(base,l,km,who){const el=$('#roast');let kind,set;
   if(base<=-100){kind='legend';set=LEGEND}else if(base<0){kind='savage';set=ROAST_SAVAGE}else if(base<25){kind='mild';set=ROAST_MILD}else return;
   const [t,sub]=set[Math.floor(rnd()*set.length)],fill=x=>esc(x).replace(/\{city\}/g,esc(l.name)).replace(/\{km\}/g,fmtKm(km));
   const conf=kind==='legend'?`<div class="confetti">${Array.from({length:36},(_,i)=>`<i style="left:${rnd()*100}%;background:${ROUND_COL[i%5]};animation-delay:${(rnd()*.6).toFixed(2)}s"></i>`).join('')}</div>`:'';
-  el.className='roast '+kind;el.innerHTML=`<div class="rc">${conf}<b>${kind==='savage'?'💀 ':kind==='legend'?'🏆 ':''}${fill(t)}</b>${sub?`<span>${fill(sub)}</span>`:''}</div>`;
+  el.className='roast '+kind;el.innerHTML=`<div class="rc">${conf}<b>${who?esc(who)+': ':''}${kind==='savage'?'💀 ':kind==='legend'?'🏆 ':''}${fill(t)}</b>${sub?`<span>${fill(sub)}</span>`:''}</div>`;
   void el.offsetWidth;el.classList.add('show');clearTimeout(roastT);roastT=setTimeout(()=>el.classList.remove('show'),kind==='legend'?5000:3200)}
 $('#roast').addEventListener('click',()=>$('#roast').classList.remove('show'));
-function lockIn(){const l=cur();answer=[l.lon,l.lat];const km=d3.geoDistance(pin,answer)*6371,base=baseScore(km);
+function lockIn(){if(G.multi)return mLock();const l=cur();answer=[l.lon,l.lat];const km=d3.geoDistance(pin,answer)*6371,base=baseScore(km);
   const r={id:l.id,loc:l,g:pin.map(v=>+v.toFixed(3)),km,base,pts:base};
   if(G.mode==='toll'){r.cost=tollCost(G.idx+1);G.bank+=base-r.cost}else r.pts=base*MULT[G.idx];
   G.rounds.push(r);G.phase='reveal';roast(base,l,km);
   if(G.mode!=='daily'){store.seen=[...(store.seen||[]).filter(x=>x!==l.id),l.id].slice(-300);save()}   /* remember recent places so they don't come back soon */
   if(G.mode==='daily'){store.daily[G.key]={rounds:G.rounds.map(({id,g,km,base,pts})=>({id,g,km,base,pts}))};save()}
   redraw();revealView();renderHud();renderBar()}
-function next(){pin=null;answer=null;redraw();$('#roast').classList.remove('show');
+function next(){if(G.multi)return mNext();pin=null;answer=null;redraw();$('#roast').classList.remove('show');
   if(G.mode==='toll'){if(G.bank<0)return finish();G.idx++;nextToll()}
   else{if(G.idx===4)return finish();G.idx++}
   G.phase='aim';resetView(true);renderHud();renderBar()}
@@ -1111,11 +1143,12 @@ function showResults(){const list=G.mode==='toll'?G.rounds.slice(-12):G.rounds;
     stats=`<div class="stats"><div><b>${store.toll.played}</b>runs</div><div><b>${store.toll.best}</b>best run</div><div><b>${tollCost(G.rounds.length+1)}</b>next toll</div></div>`}
   $('#panel').innerHTML=`${head}<div class="nextmodes" style="margin-top:12px">${nextModes()}</div>${stats}<table><thead><tr><th>#</th><th>Place</th><th class="n">Off by</th><th class="n">Base</th><th class="n">${G.mode==='toll'?'Toll':'×'}</th><th class="n">Pts</th></tr></thead><tbody>${rows}</tbody></table>
     ${G.mode==='toll'&&G.rounds.length>12?'<p style="font-size:13px;color:var(--muted)">Showing your last 12 guesses.</p>':''}
+    <div id="lbrow" style="margin-top:12px"></div>
     <pre class="share">${esc(shareText())}</pre>
     <div class="row"><button class="btn go" id="copy">Copy result</button><button class="btn" id="close">Close</button></div>`;
   $('#copy').onclick=async e=>{try{await navigator.clipboard.writeText(shareText());e.target.textContent='Copied!'}catch(err){e.target.textContent='Select the text above to copy'}};
   $('#close').onclick=closeSheet;document.querySelectorAll('.nextmodes button').forEach(b=>b.onclick=()=>goMode(b.dataset.m));
-  if(G.mode==='daily')tick();openSheet()}
+  if(G.mode==='daily')tick();lbRow();openSheet()}
 function goMode(m){if(location.hash==='#'+m)start(m);else location.hash=m}
 function nextModes(){const d=store.daily[today()],done=d&&d.rounds.length>=5;
   return[['daily',done?'Daily ✓':'Daily',done?'See today\'s results':'Today\'s five','#ff5b4a'],['unlimited','Unlimited',G.mode==='unlimited'?'Play again':'Random five','#3fa7ff'],['toll','Toll Road',G.mode==='toll'?'Run it again':'Survival run','#12b886']]
@@ -1125,13 +1158,13 @@ function tick(){const el=$('#cd');if(!el)return;const n=new Date(),m=new Date(n)
 function openSheet(){$('#sheet').classList.add('open');$('#panel').scrollTop=0}
 function closeSheet(){$('#sheet').classList.remove('open')}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
-addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&G.mode==='home'&&!e.target.closest('button')){$('#go').click();return}if(e.key==='Enter'&&!$('#sheet').classList.contains('open')){($('#ok:not(:disabled)')||$('#next'))?.click()}});
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input'))return;if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&G.mode==='home'&&!e.target.closest('button')){$('#go').click();return}if(e.key==='Enter'&&!$('#sheet').classList.contains('open')){($('#ok:not(:disabled)')||$('#next'))?.click()}});
 
 $('#infoBtn').onclick=()=>{const TN=[1,2,4,6,8,10,12,14,16,18,20],tolls=TN.map(n=>`<td class="n">${tollCost(n)}</td>`).join('');
-  const ex=[0,22,250,500,1000,2500,5000,10000,16250,18000,20015].map(k=>`<tr><td>${k.toLocaleString()} km</td><td class="n">${chip(baseScore(k))}</td></tr>`).join('');
+  const ex=[0,22,1000,2500,5000,7500,10008,12500,15000,17500,19000,20015].map(k=>`<tr><td>${k.toLocaleString()} km</td><td class="n">${chip(baseScore(k))}</td></tr>`).join('');
   const leg=[[95,'95+'],[85,'85+'],[70,'70+'],[50,'50+'],[25,'25+'],[0,'0–24'],[-1,'negative']].map(([b,t])=>`<span style="background:${grade(b)[1]}">${emoji(b)} ${t}</span>`).join('');
   $('#panel').innerHTML=`<h2>How scoring works</h2>
-  <h3>Every guess: 0–100 points</h3><p>Points depend on how far your pin lands from the real spot. Within ${FULL_KM} km is a perfect 100. At ${ZERO_KM.toLocaleString()} km it hits 0, and anything farther goes negative, down to −100 on the exact opposite side of the world. Negative rounds are multiplied too, so they really hurt late in the game.</p>
+  <h3>Every guess: −100 to 100 points</h3><p>Points depend on how far your pin lands from the real spot. Within ${FULL_KM} km is a perfect 100. A quarter of the way around the world (about ${Math.round(ZERO_KM).toLocaleString()} km) is 0, and anything farther goes negative, a mirror image of the positive side, down to −100 within ${FULL_KM} km of the exact opposite point on Earth. Negative rounds are multiplied too, so they really hurt late in the game.</p>
   <div class="legend">${leg}</div>
   <table><thead><tr><th>Off by</th><th class="n">Points</th></tr></thead><tbody>${ex}</tbody></table>
   <h3>Daily and Unlimited</h3><p>Five cities from all over the world, getting harder each round. Rounds count ×1, ×1, ×2, ×3, ×3, so the best possible score is 1,000. Everyone gets the same Daily five, and it changes at midnight.</p>
@@ -1141,17 +1174,203 @@ $('#infoBtn').onclick=()=>{const TN=[1,2,4,6,8,10,12,14,16,18,20],tolls=TN.map(n
   <div class="row"><button class="btn go" id="close">Got it</button></div>`;
   $('#close').onclick=closeSheet;openSheet()};
 
+/* ---------- Firebase: leaderboards + online games (loaded only when needed) ---------- */
+const FB_CONFIG={apiKey:"AIzaSyDGlbznj8x-Emj2WukLN7Rr64crxBMJPeA",authDomain:"pindrop-24b87.firebaseapp.com",databaseURL:"https://pindrop-24b87-default-rtdb.firebaseio.com",projectId:"pindrop-24b87",storageBucket:"pindrop-24b87.firebasestorage.app",messagingSenderId:"462724731570",appId:"1:462724731570:web:07ce73b345b29320f86fab"};
+const FB_LIB='https://cdn.jsdelivr.net/npm/firebase@13.4.0/';
+let FB=null,FB_NOW=null;
+function fb(){if(FB)return FB;
+  const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)});
+  FB=(async()=>{if(!window.firebase){await load(FB_LIB+'firebase-app-compat.js');await Promise.all([load(FB_LIB+'firebase-auth-compat.js'),load(FB_LIB+'firebase-database-compat.js')])}
+    if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+    const user=firebase.auth().currentUser||(await firebase.auth().signInAnonymously()).user;
+    const db=firebase.database();let off=0;db.ref('.info/serverTimeOffset').on('value',s=>off=s.val()||0);
+    FB_NOW=()=>Date.now()+off;return{db,uid:user.uid,now:FB_NOW,TS:firebase.database.ServerValue.TIMESTAMP}})();
+  FB.catch(()=>{FB=null});return FB}
+const PCOL=['#ff5b4a','#3fa7ff','#12b886','#e83e8c','#7c5cff','#ff9f1c','#00b8d9','#8d6e63'];
+const getName=()=>{try{return localStorage.getItem('pindrop:name')||''}catch(e){return''}};
+const setName=n=>{try{localStorage.setItem('pindrop:name',n)}catch(e){}};
+const cleanName=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,16);
+
+/* ---------- leaderboards ---------- */
+async function postScore(){if(!['daily','unlimited','toll'].includes(G.mode)||G.phase!=='done'||G.posted||!getName())return;
+  G.posted=true;const name=getName(),mode=G.mode,score=total(),len=G.rounds.length,key=G.key;
+  try{const{db,uid,TS}=await fb();
+    if(mode==='daily')await db.ref(`lb/daily/${key}/${uid}`).set({name,score,t:TS}).catch(()=>{});
+    if(mode==='unlimited')await db.ref(`lb/unl/${uid}`).transaction(v=>({name,games:((v&&v.games)||0)+1,total:((v&&v.total)||0)+score}));
+    if(mode==='toll')await db.ref(`lb/toll/${uid}`).transaction(v=>({name,best:Math.max((v&&v.best)||0,len)}));
+    const el=$('#lbrow');if(el)el.innerHTML=`<p style="font-weight:800;margin:0">🏆 Posted to the leaderboard as ${esc(name)}. <button class="linkbtn" id="seeLb">See the leaderboard</button></p>`,$('#seeLb').onclick=()=>showBoard(mode)}
+  catch(e){G.posted=false;const el=$('#lbrow');if(el)el.innerHTML='<p class="err">Couldn\'t reach the leaderboard. Check your connection and try again.</p>'}}
+function lbRow(){const el=$('#lbrow');if(!el)return;
+  if(getName()){el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting to the leaderboard…</p>';postScore();return}
+  el.innerHTML=`<p style="font-weight:800;margin:0 0 6px">🏆 Put your score on the leaderboard</p><div class="row" style="margin:0"><input class="namein" id="nm" maxlength="16" placeholder="Your nickname" style="flex:1;min-width:160px"><button class="btn go" id="nmok">Post</button></div>`;
+  $('#nmok').onclick=()=>{const n=cleanName($('#nm').value);if(!n)return $('#nm').focus();setName(n);el.innerHTML='<p style="font-weight:800;margin:0;color:var(--muted)">Posting…</p>';postScore()}}
+let lbTab='daily';
+async function showBoard(tab){if(tab)lbTab=tab;
+  const head=`<h2>Leaderboards</h2><div class="tabs" role="tablist">${[['daily','Daily'],['unlimited','Unlimited'],['toll','Toll Road']].map(([k,t])=>`<button role="tab" data-t="${k}" aria-selected="${k===lbTab}">${t}</button>`).join('')}</div>`;
+  const foot=`<div class="row"><button class="btn" id="chgName">${getName()?'Change nickname ('+esc(getName())+')':'Set nickname'}</button><button class="btn go" id="close">Close</button></div>`;
+  const paint=body=>{$('#panel').innerHTML=head+body+foot;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showBoard(b.dataset.t));$('#close').onclick=closeSheet;$('#chgName').onclick=nameSheet};
+  paint('<p style="font-weight:800;color:var(--muted)">Loading…</p>');openSheet();
+  try{const{db,uid}=await fb();let rows=[],note='';
+    if(lbTab==='daily'){const v=(await db.ref('lb/daily/'+today()).once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.score,txt:x.score})).sort((a,b)=>b.val-a.val);note=`Today's Daily #${puzzleNo(today())}. Everyone gets one try.`}
+    if(lbTab==='unlimited'){const v=(await db.ref('lb/unl').once('value')).val()||{};const all=Object.entries(v).map(([u,x])=>({u,name:x.name,games:x.games,val:Math.round(x.total/x.games)}));
+      rows=all.filter(x=>x.games>=5).sort((a,b)=>b.val-a.val).map(x=>({...x,txt:`${x.val} avg · ${x.games} games`}));const me=all.find(x=>x.u===uid);
+      note='Highest average score per game. Play 5+ games to qualify.'+(me&&me.games<5?` You've played ${me.games} of 5.`:'')}
+    if(lbTab==='toll'){const v=(await db.ref('lb/toll').once('value')).val()||{};rows=Object.entries(v).map(([u,x])=>({u,name:x.name,val:x.best,txt:x.best+' guesses'})).sort((a,b)=>b.val-a.val);note='Longest Toll Road run.'}
+    const body=`<p style="margin:0 0 8px;font-weight:700;color:var(--muted)">${esc(note)}</p>`+(rows.length?`<table><tbody>${rows.slice(0,50).map((r,i)=>`<tr class="${r.u===uid?'me':''}"><td style="width:42px;font-weight:800">${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td style="font-weight:800">${esc(r.name)}${r.u===uid?' (you)':''}</td><td class="n" style="font-weight:800">${esc(r.txt)}</td></tr>`).join('')}</tbody></table>`:'<p>No scores yet. Be the first!</p>');
+    paint(body)}
+  catch(e){paint('<p class="err">Couldn\'t load the leaderboard. Check your connection.</p>')}}
+function nameSheet(after){const cur0=getName();
+  $('#panel').innerHTML=`<h2>Your nickname</h2><p>Shown on leaderboards and in online games. Up to 16 characters.</p><input class="namein" id="nm" maxlength="16" value="${esc(cur0)}" placeholder="Nickname"><div class="row"><button class="btn go" id="nmok">Save</button><button class="btn" id="close">Cancel</button></div>`;
+  $('#nm').focus();$('#close').onclick=closeSheet;
+  $('#nmok').onclick=()=>{const n=cleanName($('#nm').value);if(!n)return $('#nm').focus();setName(n);if(after)after();else showBoard()};openSheet()}
+
+/* ---------- multiplayer: shared pieces ---------- */
+function showCover(color,title,sub,btn,fn){const c=$('#cover');c.style.setProperty('--pc',color);
+  c.innerHTML=`<div><h2>${esc(title)}</h2><p>${esc(sub)}</p>${btn?`<button class="btn go" id="coverGo" style="background:#13232b;border-color:#fff;min-height:54px;font-size:18px">${esc(btn)}</button>`:''}</div>`;c.classList.add('show');if(btn)$('#coverGo').onclick=fn}
+function hideCover(){$('#cover')?.classList.remove('show')}
+const mTotals=()=>G.players.map((p,i)=>({...p,i,total:G.res.reduce((s,r)=>s+((r&&r[p.id])?r[p.id].pts:0),0)}));
+function startMulti(mode,opt){G={mode,multi:true,phase:'aim',idx:0,res:[],...opt};
+  G.locs=fiveSet(opt.seed?rngFrom(opt.seed):rnd,!!opt.seed);
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.m==='multi')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('#stage').classList.remove('is-home');resetView();
+  if(mode==='local'){G.turn=0;G.res=[{}];localPass()}else{G.phase='wait';mHud();mBar()}}
+function mHud(){const l=cur(),p=$('#prompt'),s=$('#score');p.classList.remove('min');p.style.setProperty('--rc',ROUND_COL[Math.min(G.idx,4)]);
+  const dots=`<div class="dots">${[0,1,2,3,4].map(i=>`<i style="background:${i<G.idx||(i===G.idx&&G.phase==='reveal')?'#12b886':i===G.idx?ROUND_COL[i]+'66':''}"></i>`).join('')}</div>`;
+  if(G.phase==='lobby'||G.phase==='wait')p.innerHTML=`<small>Online game</small><div class="big">Lobby ${esc(G.code||'')}</div>`;
+  else if(G.phase==='done'||!l)p.innerHTML=`<small>Multiplayer</small><div class="big">Game over</div>${dots}`;
+  else{const who=G.mode==='local'&&G.phase!=='reveal'?` · ${esc(G.players[G.turn].name)}'s turn`:'';
+    p.innerHTML=`<small>Round ${G.idx+1} of 5 · ×${MULT[G.idx]}${who}</small><div class="big">${esc(l.name)}</div><div class="ctry">${esc(subline(l))}</div>${dots}`}
+  if(G.mode==='local'){const pl=G.players[G.turn],t=mTotals()[G.turn];s.innerHTML=G.phase==='reveal'||G.phase==='done'?`<small>Leader</small><div class="big" style="font-size:20px">${esc(mTotals().sort((a,b)=>b.total-a.total)[0].name)}</div>`:`<small style="color:${pl.color}">${esc(pl.name)}</small><div class="big">${t.total}</div>`}
+  else{const left=timeLeft();const me=mTotals().find(x=>x.id===G.uid);
+    s.innerHTML=left!==null&&(G.phase==='aim'||G.phase==='locked')?`<small>Time</small><div class="big" style="color:${left<=5?'var(--coral)':'inherit'}">${left}</div>`:`<small>You</small><div class="big">${me?me.total:0}</div>`}}
+function standRow(){const r=G.res[G.idx]||{};
+  return`<div class="mrow">${mTotals().map(p=>({p,g:r[p.id]})).sort((a,b)=>((b.g?b.g.pts:-1e9)-(a.g?a.g.pts:-1e9))).map(({p,g})=>`<span><i class="dot" style="background:${p.color}"></i>${esc(p.name)} ${g?`${g.base}${MULT[G.idx]>1?' ×'+MULT[G.idx]:''}${emoji(g.base)}`:'no guess'}</span>`).join('')}</div>`}
+function mBar(){const b=$('#bar');const host=G.mode==='local'||G.isHost;
+  if(G.phase==='aim')b.innerHTML=`<p>${pin?'Happy with it? Tap again to move your pin.':G.mode==='local'?`${esc(G.players[G.turn].name)}, tap the globe to drop your pin`:'Drag to spin · tap to drop your pin'}</p><button class="btn go" id="ok" ${pin?'':'disabled'}>Lock it in</button>`;
+  else if(G.phase==='locked'){const r=G.res[G.idx]||{},on=G.players.filter(p=>p.on!==false);b.innerHTML=`<p>Locked in! Waiting for the others… (${on.filter(p=>r[p.id]).length}/${on.length})</p>`}
+  else if(G.phase==='wait')b.innerHTML='<p>Waiting for the host to start…</p>';
+  else if(G.phase==='reveal')b.innerHTML=`<div style="flex:1;min-width:0">${standRow()}</div>${host?`<button class="btn go" id="next">${G.idx===4?'Final scores':'Next round'}</button>`:'<p style="flex:none">Host picks next…</p>'}`;
+  else b.innerHTML=`<p>Game over!</p><button class="btn go" id="again">Show scores</button>`;
+  $('#ok')?.addEventListener('click',lockIn);$('#next')?.addEventListener('click',next);$('#again')?.addEventListener('click',mResults)}
+function mGuess(){const l=cur(),ans=[l.lon,l.lat],km=d3.geoDistance(pin,ans)*6371,base=baseScore(km);return{lon:+pin[0].toFixed(4),lat:+pin[1].toFixed(4),km:Math.round(km),base,pts:base*MULT[G.idx]}}
+function mReveal(){const l=cur(),r=G.res[G.idx]||{};answer=[l.lon,l.lat];pin=null;
+  extra=G.players.filter(p=>r[p.id]).map(p=>({ll:[r[p.id].lon,r[p.id].lat],c:p.color,label:p.name}));
+  G.phase='reveal';hideCover();redraw();revealView();mHud();mBar();
+  if(G.mode==='online'){const g=r[G.uid];if(g)roast(g.base,l,g.km)}
+  else{const worst=G.players.map(p=>({p,g:r[p.id]})).filter(x=>x.g).sort((a,b)=>a.g.base-b.g.base)[0];if(worst)roast(worst.g.base,l,worst.g.km,worst.p.name)}}
+function mResults(){const t=mTotals().sort((a,b)=>b.total-a.total);
+  const rows=t.map((p,i)=>`<tr><td style="font-weight:800">${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td style="font-weight:800"><i class="dot" style="background:${p.color}"></i> ${esc(p.name)}</td><td class="n">${[0,1,2,3,4].map(k=>{const g=G.res[k]&&G.res[k][p.id];return g?chip(g.base):'–'}).join(' ')}</td><td class="n" style="font-weight:800">${p.total}</td></tr>`).join('');
+  const again=G.mode==='local'||G.isHost;
+  $('#panel').innerHTML=`<h2>${esc(t[0].name)} wins!</h2><div class="total">${t[0].total}<span style="font-size:22px"> points</span></div>
+    <table style="margin-top:12px"><thead><tr><th>#</th><th>Player</th><th class="n">Rounds</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="row">${again?'<button class="btn go" id="mAgain">Play again</button>':'<p style="font-weight:800">Waiting for the host to start another game…</p>'}<button class="btn" id="mHome">Leave</button></div>`;
+  $('#mAgain')&&($('#mAgain').onclick=()=>G.mode==='local'?start('local',{players:G.players}):hostAgain());$('#mHome').onclick=()=>goMode('multi');openSheet()}
+
+/* ---------- local multiplayer: pass the phone ---------- */
+function localSheet(){const names=(()=>{try{return JSON.parse(localStorage.getItem('pindrop:local'))||[]}catch(e){return[]}})();
+  const list=names.length>=2?names:[getName()||'Player 1','Player 2'];
+  const draw=()=>{$('#panel').innerHTML=`<h2>Local game</h2><p>Add 2–8 players. You'll pass the phone around; each pin stays hidden until everyone has guessed.</p>
+    <div id="pl">${list.map((n,i)=>`<div class="row" style="margin:6px 0"><i class="dot" style="background:${PCOL[i]};width:18px;height:18px"></i><input class="namein" data-i="${i}" maxlength="16" value="${esc(n)}" style="flex:1">${list.length>2?`<button class="btn" data-x="${i}" aria-label="Remove">✕</button>`:''}</div>`).join('')}</div>
+    <div class="row">${list.length<8?'<button class="btn" id="addP">+ Add player</button>':''}<button class="btn go" id="goL">Start game</button><button class="btn" id="close">Cancel</button></div>`;
+    document.querySelectorAll('#pl input').forEach(x=>x.oninput=()=>list[+x.dataset.i]=x.value);
+    document.querySelectorAll('#pl [data-x]').forEach(x=>x.onclick=()=>{list.splice(+x.dataset.x,1);draw()});
+    $('#addP')&&($('#addP').onclick=()=>{list.push('Player '+(list.length+1));draw()});$('#close').onclick=closeSheet;
+    $('#goL').onclick=()=>{const ps=list.map((n,i)=>({id:'p'+i,name:cleanName(n)||'Player '+(i+1),color:PCOL[i]}));try{localStorage.setItem('pindrop:local',JSON.stringify(ps.map(p=>p.name)))}catch(e){}closeSheet();start('local',{players:ps})}};
+  draw();openSheet()}
+function localPass(){const p=G.players[G.turn];G.phase='pass';pin=null;answer=null;extra=[];redraw();mHud();$('#bar').innerHTML='<p>Pass the phone…</p>';
+  showCover(p.color,`${p.name}'s turn`,G.turn===0&&G.idx===0?'Everyone else, look away!':'Pass the phone. No peeking at the screen!',`I'm ${p.name}, let's go`,()=>{hideCover();G.phase='aim';resetView(true);mHud();mBar()})}
+function mLock(){if(!pin)return;const g=mGuess();
+  if(G.mode==='local'){G.res[G.idx][G.players[G.turn].id]=g;if(G.turn<G.players.length-1){G.turn++;localPass()}else mReveal();return}
+  G.phase='locked';const mine=pin;mHud();mBar();extra=[{ll:mine,c:'#ff5b4a',label:'You'}];pin=null;redraw();
+  fb().then(({db})=>db.ref(`rooms/${G.code}/guesses/${G.idx}/${G.uid}`).set(g))}
+function mNext(){$('#roast').classList.remove('show');
+  if(G.mode==='local'){if(G.idx===4){G.phase='done';mHud();mBar();return mResults()}G.idx++;G.turn=0;G.res[G.idx]={};localPass();return}
+  if(!G.isHost)return;fb().then(({db,TS})=>db.ref('rooms/'+G.code).update(G.idx===4?{state:'done'}:{state:'play',round:G.idx+1,start:TS}))}
+
+/* ---------- online multiplayer ---------- */
+let room=null,roomRef=null,tickT=0;
+const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function onlineSheet(code){const draw=(msg)=>{$('#panel').innerHTML=`<h2>Online game</h2>
+    <label style="font-weight:800">Your nickname<input class="namein" id="nm" maxlength="16" value="${esc(getName())}" placeholder="Nickname" style="margin-top:4px"></label>
+    <h3>Join a friend's game</h3><div class="row" style="margin-top:0"><input class="namein" id="cd" maxlength="4" value="${esc(code||'')}" placeholder="CODE" style="flex:1;min-width:120px;text-transform:uppercase;font-family:'Lilita One';font-size:22px;letter-spacing:4px"><button class="btn go" id="join">Join</button></div>
+    <h3>Or start a new one</h3><button class="btn go" id="create" style="background:var(--violet)">Create game</button>
+    ${msg?`<p class="err">${esc(msg)}</p>`:''}<div class="row"><button class="btn" id="close">Cancel</button></div>`;
+    $('#close').onclick=closeSheet;
+    const nameOk=()=>{const n=cleanName($('#nm').value);if(!n){$('#nm').focus();return false}setName(n);return true};
+    $('#create').onclick=async()=>{if(!nameOk())return;$('#create').disabled=true;$('#create').textContent='Creating…';try{await createRoom()}catch(e){draw('Couldn\'t create a game. Check your connection.')}};
+    $('#join').onclick=async()=>{if(!nameOk())return;const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return draw('Codes are 4 letters or numbers.');$('#join').disabled=true;try{const m=await joinRoom(c);if(m)draw(m)}catch(e){draw('Couldn\'t join. Check your connection.')}}};
+  draw();openSheet();fb().catch(()=>{})}
+async function createRoom(){const{db,uid,TS}=await fb();let code;
+  for(let i=0;i<8;i++){code=Array.from({length:4},()=>CODECH[Math.floor(rnd()*CODECH.length)]).join('');
+    const r=await db.ref('rooms/'+code).transaction(v=>v&&v.state!=='done'&&Date.now()-(v.created||0)<864e5?undefined:{host:uid,created:Date.now(),state:'lobby',round:0,timer:0,seed:'room-'+code+'-'+Math.floor(rnd()*1e9),players:null,guesses:null});
+    if(r.committed)break;code=null}
+  if(!code)throw new Error('no code');return enterRoom(code)}
+async function joinRoom(code){const{db,uid}=await fb();const v=(await db.ref('rooms/'+code).once('value')).val();
+  if(!v)return'No game with that code. Check it and try again.';
+  if(v.state!=='lobby'&&!(v.players&&v.players[uid]))return'That game has already started.';
+  if(v.players&&Object.keys(v.players).length>=8&&!v.players[uid])return'That game is full (8 players).';
+  return enterRoom(code)}
+async function enterRoom(code){const{db,uid,TS}=await fb();leaveRoom();
+  roomRef=db.ref('rooms/'+code);const me=roomRef.child('players/'+uid);
+  const used=Object.values((await roomRef.child('players').once('value')).val()||{}).map(p=>p.color);
+  await me.update({name:getName(),color:PCOL.find(c=>!used.includes(c))||PCOL[0],j:TS,on:true});me.child('on').onDisconnect().set(false);
+  G={mode:'online',multi:true,code,uid,phase:'lobby',idx:0,res:[],players:[]};
+  roomRef.on('value',s=>onRoom(s.val()));clearInterval(tickT);tickT=setInterval(onTick,500)}
+function leaveRoom(){if(roomRef){roomRef.off();if(G&&G.uid)roomRef.child('players/'+G.uid+'/on').set(false);roomRef=null}clearInterval(tickT);room=null}
+function timeLeft(){if(!room||!room.timer||!room.start||!FB_NOW)return null;return Math.max(0,Math.ceil((room.start+room.timer*1000-FB_NOW())/1000))}
+function onRoom(v){if(!v){leaveRoom();return goMode('multi')}room=v;
+  const ps=Object.entries(v.players||{}).map(([id,p])=>({id,...p})).sort((a,b)=>(a.j||0)-(b.j||0));
+  const on=ps.filter(p=>p.on!==false);const host=(on.find(p=>p.id===v.host)||on[0]||{}).id;
+  if(G.mode!=='online')return;G.players=ps;G.isHost=host===G.uid;
+  G.res=[0,1,2,3,4].map(i=>(v.guesses&&v.guesses[i])||{});
+  if(!G.locs||G.seed!==v.seed){G.seed=v.seed;G.locs=fiveSet(rngFrom(v.seed),true)}
+  if(v.state==='lobby'){if(G.phase!=='lobby'){G.phase='lobby';pin=null;answer=null;extra=[];redraw()}$('#stage').classList.remove('is-home');lobbySheet();mHud();$('#bar').innerHTML='<p>In the lobby…</p>';return}
+  if(v.state==='play'){const mine=G.res[v.round]&&G.res[v.round][G.uid];
+    if(G.idx!==v.round||!['aim','locked'].includes(G.phase)){G.idx=v.round;closeSheet();hideCover();answer=null;extra=[];pin=null;G.phase=mine?'locked':'aim';
+      if(mine)extra=[{ll:[mine.lon,mine.lat],c:'#ff5b4a',label:'You'}];redraw();resetView(true);$('#stage').classList.remove('is-home')}
+    if(G.isHost){const r=G.res[v.round];if(on.length&&on.every(p=>r[p.id]))roomRef.update({state:'reveal'})}
+    mHud();mBar();return}
+  if(v.state==='reveal'){if(G.idx!==v.round||G.phase!=='reveal'){G.idx=v.round;closeSheet();mReveal()}else{mHud();mBar()}return}
+  if(v.state==='done'){if(G.phase!=='done'){G.phase='done';mHud();mBar();mResults()}}}
+function onTick(){if(G.mode!=='online'||!room)return;
+  if(room.state==='play'){const left=timeLeft();mHud();
+    if(left===0){if(G.phase==='aim'&&pin)lockIn();if(G.isHost)roomRef.update({state:'reveal'})}}}
+function lobbySheet(){if(!room)return;const link=SITE+'#join-'+G.code;
+  $('#panel').innerHTML=`<h2>Game lobby</h2><p style="margin:0">Share this code with your friends:</p><div class="code">${esc(G.code)}</div>
+    <div class="row"><button class="btn" id="cpy">Copy invite link</button></div>
+    <h3>Players (${G.players.filter(p=>p.on!==false).length}/8)</h3><ul class="plist">${G.players.filter(p=>p.on!==false).map(p=>`<li><i class="dot" style="background:${esc(p.color)};width:16px;height:16px"></i>${esc(p.name)}${p.id===G.uid?' (you)':''}${p.id===room.host?' 👑':''}</li>`).join('')}</ul>
+    ${G.isHost?`<h3>Round timer</h3><div class="tabs">${[[0,'No timer'],[30,'30 sec'],[60,'60 sec']].map(([t,l])=>`<button data-tm="${t}" aria-selected="${room.timer===t}">${l}</button>`).join('')}</div>
+      <div class="row"><button class="btn go" id="startG">Start game</button><button class="btn" id="leaveG">Leave</button></div>`
+      :`<p style="font-weight:800">Round timer: ${room.timer?room.timer+' seconds':'none'}. Waiting for the host to start…</p><div class="row"><button class="btn" id="leaveG">Leave</button></div>`}`;
+  $('#cpy').onclick=async e=>{try{await navigator.clipboard.writeText(`Join my Pindrop game! Code ${G.code}\n${link}`);e.target.textContent='Copied!'}catch(err){e.target.textContent=link}};
+  document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>roomRef.update({timer:+b.dataset.tm}));
+  $('#startG')&&($('#startG').onclick=()=>fb().then(({TS})=>roomRef.update({state:'play',round:0,start:TS,guesses:null})));
+  $('#leaveG').onclick=()=>{leaveRoom();G={mode:'home'};goMode('multi')};openSheet()}
+function hostAgain(){fb().then(({TS})=>roomRef.update({state:'lobby',round:0,guesses:null,seed:'room-'+G.code+'-'+Math.floor(rnd()*1e9)}))}
+
 /* ---------- routing ---------- */
 let choice='daily';try{choice=localStorage.getItem('pindrop:last')||'daily'}catch(e){}
-function renderHome(){const k=today(),d=store.daily[k],n=d?d.rounds.length:0,sc=d?d.rounds.reduce((a,r)=>a+r.pts,0):0;
+if(!['daily','unlimited','toll'].includes(choice))choice='daily';
+let homeTab='solo',mchoice='online';
+function renderHome(){
+  document.querySelectorAll('#who button').forEach(b=>{b.setAttribute('aria-selected',b.dataset.w===homeTab);b.onclick=()=>{homeTab=b.dataset.w;renderHome()}});
+  if(homeTab==='multi'){const M=[['online','Online','Play with friends on their own phones. Create a game and share the code.','Same cities, same time','#7c5cff'],['local','Local','Pass one phone around. Everyone guesses in secret, then the pins are revealed.','2–8 players, one device','#ff9f1c']];
+    $('#modes').innerHTML=M.map(([id,t,dsc,st,c])=>`<button class="mode" role="radio" data-id="${id}" style="--mc:${c}" aria-checked="${id===mchoice}"><b>${t}</b><span>${dsc}</span><em>${st}</em></button>`).join('');
+    $('#modes').style.gridTemplateColumns='repeat(2,minmax(0,1fr))';$('#go').textContent=mchoice==='online'?'Create or join a game':'Set up players';
+    document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{mchoice=b.dataset.id;renderHome()});return}
+  $('#modes').style.gridTemplateColumns='';const k=today(),d=store.daily[k],n=d?d.rounds.length:0,sc=d?d.rounds.reduce((a,r)=>a+r.pts,0):0;
   const M=[['daily','Daily #'+puzzleNo(k),'Five cities from around the world. Same puzzle for everyone today.',n>=5?`Done today · ${sc} pts`:n?`Round ${n+1} of 5 · keep going`:streak()?`${streak()}-day streak`:'New puzzle ready','#ff5b4a'],
     ['unlimited','Unlimited','A fresh random five, as many times as you like.',store.unl.best?`Best ${store.unl.best} / 1000`:'Practice anytime','#3fa7ff'],
     ['toll','Toll Road','Endless run. Every guess pays a rising toll. How long can you last?',store.toll.best?`Best run ${store.toll.best} guesses`:'Survival mode','#12b886']];
   $('#modes').innerHTML=M.map(([id,t,dsc,st,c])=>`<button class="mode" role="radio" data-id="${id}" style="--mc:${c}" aria-checked="${id===choice}"><b>${t}</b><span>${dsc}</span><em>${st}</em></button>`).join('');
   $('#go').textContent=choice==='daily'&&n>=5?'See today\'s results':choice==='daily'&&n?'Continue':'Start';
   document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{choice=b.dataset.id;renderHome()})}
-$('#go').onclick=()=>{location.hash=choice};
-const route=()=>{const m=location.hash.slice(1);start(['daily','unlimited','toll'].includes(m)?m:'home')};
+$('#go').onclick=()=>{if(homeTab==='multi')return mchoice==='online'?onlineSheet():localSheet();location.hash=choice};
+$('#homeLb').onclick=()=>showBoard();$('#lbBtn').onclick=()=>showBoard();
+const route=()=>{const m=location.hash.slice(1);if(['daily','unlimited','toll'].includes(m))return start(m);
+  if(m==='multi')return start('home',{tab:'multi'});
+  if(/^join-[A-Z0-9]{4}$/i.test(m)){start('home',{tab:'multi'});return onlineSheet(m.slice(5).toUpperCase())}
+  start('home',{tab:'solo'})};
 addEventListener('hashchange',route);
 useMap();
 route();
